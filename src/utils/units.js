@@ -1,12 +1,49 @@
 /**
- * Indian-first architectural units, conversions, cost estimates,
- * and Tamil Nadu Vastu / tropical climate evaluation helpers.
+ * Indian-first architectural units, conversions, TNCDBR 2019 guidance,
+ * accurate Carpet vs. Built-Up (Plinth) math, All-In turnkey budget,
+ * and Tamil Nadu Vastu / climate / structural alignment checks.
  */
 
 export const SQFT_PER_CENT = 435.6;
 export const SQFT_PER_GROUND = 2400;
 export const SQFT_PER_SQM = 10.7639;
 export const M_PER_FT = 0.3048;
+
+export const DEFAULT_SITE_BRIEF = {
+  soilType: 'red_earth',
+  plotShape: 'rectangular',
+  neighborLeft: 'open',
+  neighborRight: 'open',
+  neighborRear: 'open',
+  occupants: 4,
+  elderFriendlyGF: true,
+  futureExpansion: 'g_plus_1',
+  cars: 1,
+  twoWheelers: 2,
+  solarReady: true,
+  evCharger: true,
+  priorityNotes: '',
+};
+
+export const SOIL_TYPES = [
+  { id: 'red_earth', label: 'Red Earth (Lateritic)' },
+  { id: 'clay', label: 'Clay / Alluvial' },
+  { id: 'coastal_sand', label: 'Coastal Sand (Chennai/ECR)' },
+  { id: 'black_cotton', label: 'Black Cotton (Expansive)' },
+  { id: 'rocky', label: 'Rocky / Hard Strata' },
+];
+
+export const PLOT_SHAPES = [
+  { id: 'rectangular', label: 'Rectangular (90°)' },
+  { id: 'skewed', label: 'Slightly Skewed (FMB)' },
+  { id: 'corner', label: 'Corner Plot (2 Roads)' },
+];
+
+export const NEIGHBOR_OPTIONS = [
+  { id: 'open', label: 'Open / Vacant' },
+  { id: 'low', label: '1–2F House' },
+  { id: 'tall', label: '3F+ Wall' },
+];
 
 export const COST_TIERS = {
   economy: {
@@ -32,6 +69,46 @@ export const COST_TIERS = {
   },
 };
 
+export const SITE_AND_APPROVALS_RATIO = 0.15; // Compound wall, gate, sump, septic/STP, borewell, EB, approvals, architect fees
+export const WALL_THICKNESS_FACTOR = 1.14; // Adds ~14% for 9" outer + 4.5" inner walls to convert room carpet -> plinth/built-up
+
+export function normalizePlan(rawPlan) {
+  const base = rawPlan && typeof rawPlan === 'object' ? rawPlan : {};
+  const p = base.plot && typeof base.plot === 'object' ? base.plot : {};
+  const sb = p.siteBrief && typeof p.siteBrief === 'object' ? p.siteBrief : {};
+  const setters = p.setbacks && typeof p.setbacks === 'object' ? p.setbacks : {};
+
+  return {
+    title: base.title || 'My Tamil Nadu Dream Home',
+    plot: {
+      width: Number(p.width) || 30,
+      depth: Number(p.depth) || 40,
+      roadFacing: ['N', 'E', 'S', 'W'].includes(p.roadFacing) ? p.roadFacing : 'E',
+      roadWidthFt: Number(p.roadWidthFt) || 30,
+      plinthHeightFt: Number(p.plinthHeightFt) || 2.5,
+      slabThicknessIn: Number(p.slabThicknessIn) || 5,
+      floors: Math.max(1, Math.min(3, Number(p.floors) || 2)),
+      outerWallIn: Number(p.outerWallIn) || 9,
+      innerWallIn: Number(p.innerWallIn) || 4.5,
+      ceilingHeightFt: Number(p.ceilingHeightFt) || 10,
+      setbacks: {
+        front: Number(setters.front ?? 5),
+        rear: Number(setters.rear ?? 2.5),
+        left: Number(setters.left ?? 2.5),
+        right: Number(setters.right ?? 2.5),
+      },
+      wallFinish: p.wallFinish || 'lime_white',
+      roofStyle: p.roofStyle || 'flat_cool',
+      siteBrief: {
+        ...DEFAULT_SITE_BRIEF,
+        ...sb,
+      },
+    },
+    rooms: Array.isArray(base.rooms) ? base.rooms : [],
+    specShortlist: Array.isArray(base.specShortlist) ? base.specShortlist : [],
+  };
+}
+
 export function sqftToCents(sqft) {
   return sqft / SQFT_PER_CENT;
 }
@@ -44,9 +121,6 @@ export function sqftToSqm(sqft) {
   return sqft / SQFT_PER_SQM;
 }
 
-/**
- * Format a length in feet into Indian feet-inches (e.g. 12' 6") or metric meters (e.g. 3.81 m).
- */
 export function formatLength(ft, unitSystem = 'indian') {
   const safe = Number(ft) || 0;
   if (unitSystem === 'metric') {
@@ -59,9 +133,6 @@ export function formatLength(ft, unitSystem = 'indian') {
   return `${feet}' ${inches}"`;
 }
 
-/**
- * Compact length for tight SVG dimension labels.
- */
 export function formatLengthShort(ft, unitSystem = 'indian') {
   const safe = Number(ft) || 0;
   if (unitSystem === 'metric') {
@@ -106,13 +177,8 @@ export function getFloorShortLabel(index) {
   return `F${index}`;
 }
 
-/**
- * Rotate a canvas-relative edge ('N'|'S'|'E'|'W') into true compass direction,
- * given which compass side the road sits on (road is always drawn at the bottom / canvas 'S').
- */
 const DIR_ORDER = ['N', 'E', 'S', 'W'];
 export function canvasEdgeToCompass(canvasEdge, roadFacing = 'E') {
-  // Bottom of plan (canvas 'S') corresponds to roadFacing
   const roadIdx = DIR_ORDER.indexOf(roadFacing);
   const canvasBottomIdx = 2; // 'S'
   const offset = (roadIdx - canvasBottomIdx + 4) % 4;
@@ -128,36 +194,25 @@ export function compassToCanvasEdge(compassDir, roadFacing = 'E') {
   return DIR_ORDER[(dirIdx - offset + 4) % 4];
 }
 
-/**
- * Convert normalized plot coordinates (nx, ny in [0,1]) where bottom (ny=1) faces the road
- * into compass-oriented 3x3 Vastu quadrant labels.
- */
 export function getCompassPoint(nx, ny, roadFacing = 'E') {
-  // Vector from center in canvas space: x right, y down (bottom = road)
   const vx = nx - 0.5;
   const vy = ny - 0.5;
-
-  // Determine rotation so road (0, 1) maps to compass roadFacing vector:
-  // Compass basis: North=(0,-1), East=(1,0), South=(0,1), West=(-1,0)
   let cx = vx;
   let cy = vy;
   if (roadFacing === 'S') {
     cx = vx;
     cy = vy;
   } else if (roadFacing === 'E') {
-    // bottom (+y) -> East (+x), top (-y) -> West (-x), right (+x) -> North (-y), left (-x) -> South (+y)
     cx = vy;
     cy = -vx;
   } else if (roadFacing === 'N') {
-    // bottom (+y) -> North (-y), right (+x) -> West (-x)
     cx = -vx;
     cy = -vy;
   } else if (roadFacing === 'W') {
-    // bottom (+y) -> West (-x), right (+x) -> South (+y)
     cx = -vy;
     cy = vx;
   }
-  return { cx, cy }; // cx: -0.5 W .. +0.5 E, cy: -0.5 N .. +0.5 S
+  return { cx, cy };
 }
 
 export function getVastuZone(nx, ny, roadFacing = 'E') {
@@ -177,11 +232,15 @@ export function getVastuZone(nx, ny, roadFacing = 'E') {
 }
 
 /**
- * Compute full area, FSI, coverage, and indicative TN budget metrics.
+ * Compute Carpet Area (interior room sum), Built-Up/Plinth Area (+14% walls + 60% semi-open),
+ * FSI, coverage, TNCDBR road-width guidance, and All-In Turnkey TN INR budget.
  */
 export function calculatePlanMetrics(plan, tierId = 'standard') {
   const plotArea = Math.max(1, (plan.plot.width || 0) * (plan.plot.depth || 0));
+  const roadWidthFt = Number(plan.plot.roadWidthFt) || 30;
   const perFloor = {};
+  const perFloorCarpet = {};
+  let totalCarpet = 0;
   let totalBuiltUp = 0;
   let groundCovered = 0;
   let openToSkyArea = 0;
@@ -190,6 +249,7 @@ export function calculatePlanMetrics(plan, tierId = 'standard') {
 
   for (let f = 0; f < plan.plot.floors; f++) {
     perFloor[f] = 0;
+    perFloorCarpet[f] = 0;
   }
 
   for (const room of plan.rooms) {
@@ -203,30 +263,42 @@ export function calculatePlanMetrics(plan, tierId = 'standard') {
       openToSkyArea += area;
       continue;
     }
-    // Count semi-open (thinnai, porch, balcony) at 50% built-up equivalent for cost, full footprint for coverage
-    const isSemi = room.semiOpen;
-    const billedArea = isSemi ? area * 0.6 : area;
-    if (isSemi) semiOpenArea += area;
-    perFloor[room.floor] = (perFloor[room.floor] || 0) + billedArea;
-    totalBuiltUp += billedArea;
+    if (room.semiOpen) {
+      semiOpenArea += area;
+      const equivBuiltUp = area * 0.6;
+      perFloor[room.floor] = (perFloor[room.floor] || 0) + equivBuiltUp;
+      totalBuiltUp += equivBuiltUp;
+    } else {
+      perFloorCarpet[room.floor] = (perFloorCarpet[room.floor] || 0) + area;
+      totalCarpet += area;
+      const roomBuiltUp = area * WALL_THICKNESS_FACTOR;
+      perFloor[room.floor] = (perFloor[room.floor] || 0) + roomBuiltUp;
+      totalBuiltUp += roomBuiltUp;
+    }
     if (room.floor === 0) {
-      groundCovered += area;
+      groundCovered += area * (room.semiOpen ? 1 : WALL_THICKNESS_FACTOR);
     }
   }
 
-  const carpetArea = totalBuiltUp * 0.82;
-  const fsi = totalBuiltUp / plotArea;
+  const effectiveBuiltUp = Math.round(totalBuiltUp);
+  const fsi = effectiveBuiltUp / plotArea;
   const coveragePct = Math.min(100, (groundCovered / plotArea) * 100);
   const openAreaGround = Math.max(0, plotArea - groundCovered);
   const openPct = Math.max(0, Math.min(100, (openAreaGround / plotArea) * 100));
 
+  // Typical TNCDBR 2019 residential guidance by road width
+  const permittedFsiNote = roadWidthFt >= 30 ? 'Up to 2.0' : roadWidthFt >= 20 ? 'Typically 1.5–2.0' : 'Limited (<1.5 / verify local body)';
+  const recommendedMaxFsi = roadWidthFt >= 30 ? 2.0 : roadWidthFt >= 20 ? 1.75 : 1.5;
+
   const tier = COST_TIERS[tierId] || COST_TIERS.standard;
-  const estimatedCost = totalBuiltUp * tier.ratePerSqft;
+  const estimatedCost = effectiveBuiltUp * tier.ratePerSqft;
   const civilCost = estimatedCost * tier.civilRatio;
   const interiorCost = estimatedCost * (1 - tier.civilRatio);
+  const siteAndApprovalsCost = estimatedCost * SITE_AND_APPROVALS_RATIO;
+  const allInCost = estimatedCost + siteAndApprovalsCost;
 
-  // Also calculate compound wall & sump allowance (indicative)
-  const effectiveBuiltUp = Math.round(totalBuiltUp);
+  const floorToFloorFt = (plan.plot.ceilingHeightFt || 10) + (plan.plot.slabThicknessIn || 5) / 12;
+  const requiredRisers = Math.ceil((floorToFloorFt * 12) / 6.5);
 
   return {
     plotArea,
@@ -234,31 +306,67 @@ export function calculatePlanMetrics(plan, tierId = 'standard') {
     plotGrounds: sqftToGrounds(plotArea),
     plotSqm: sqftToSqm(plotArea),
     perFloor,
+    perFloorCarpet,
     totalBuiltUp: effectiveBuiltUp,
-    carpetArea: Math.round(carpetArea),
+    carpetArea: Math.round(totalCarpet),
     groundCovered: Math.round(groundCovered),
     openToSkyArea: Math.round(openToSkyArea),
     semiOpenArea: Math.round(semiOpenArea),
     sumpArea: Math.round(sumpArea),
     fsi,
+    permittedFsiNote,
+    recommendedMaxFsi,
     coveragePct,
     openPct,
     tier,
     estimatedCost,
     civilCost,
     interiorCost,
+    siteAndApprovalsCost,
+    allInCost,
+    floorToFloorFt,
+    requiredRisers,
   };
 }
 
+function rectsOverlap(a, b, tol = 0.25) {
+  return (
+    a.x < b.x + b.w - tol &&
+    a.x + a.w > b.x + tol &&
+    a.y < b.y + b.d - tol &&
+    a.y + a.d > b.y + tol
+  );
+}
+
 /**
- * Evaluate practical Vastu & Tamil Nadu tropical climate checks on the plan.
+ * Evaluate practical Vastu, Tamil Nadu tropical climate, TNCDBR road-width,
+ * staircase ergonomics, and multi-floor vertical alignment checks.
  */
 export function evaluateDesignChecks(plan) {
   const checks = [];
-  const { width, depth, roadFacing, setbacks, floors } = plan.plot;
+  const { width, depth, roadFacing, setbacks, floors, ceilingHeightFt, slabThicknessIn } = plan.plot;
+  const roadWidthFt = Number(plan.plot.roadWidthFt) || 30;
   const activeRooms = plan.rooms.filter((r) => r.floor < floors);
 
-  // 1. Setback encroachment check
+  // 1. TNCDBR Road Width vs Floors
+  if (roadWidthFt < 20 && floors >= 3) {
+    checks.push({
+      status: 'tip',
+      title: `Narrow Road (${roadWidthFt}') for G+2`,
+      detail: 'TNCDBR 2019 restricts height/FSI on roads under 20\'. Verify setback/FSI with a licensed TN architect.',
+    });
+  } else {
+    checks.push({
+      status: 'pass',
+      title: `Road Width: ${roadWidthFt}' (TNCDBR Check)`,
+      detail:
+        roadWidthFt >= 30
+          ? 'Wide approach road generally supports up to FSI 2.0 & comfortable car turning.'
+          : 'Confirm exact street width in your FMB / patta sketch for front setback rule.',
+    });
+  }
+
+  // 2. Setback encroachment check
   let encroachmentCount = 0;
   for (const r of activeRooms) {
     if (r.type === 'porch' || r.type === 'sump_rwh' || r.type === 'thinnai') continue;
@@ -285,7 +393,74 @@ export function evaluateDesignChecks(plan) {
     });
   }
 
-  // 2. Pooja room NE check
+  // 3. Staircase sizing & step count check
+  const f2fFt = (ceilingHeightFt || 10) + (slabThicknessIn || 5) / 12;
+  const risers = Math.ceil((f2fFt * 12) / 6.5);
+  const stairs = activeRooms.filter((r) => r.type === 'staircase');
+  if (floors > 1) {
+    if (stairs.length === 0) {
+      checks.push({
+        status: 'tip',
+        title: 'No Staircase Placed',
+        detail: `Multi-floor home needs a staircase (~${risers} steps at 6.5" riser for ${f2fFt.toFixed(1)}' floor-to-floor).`,
+      });
+    } else {
+      const tinyStair = stairs.find((s) => s.w * s.d < 62);
+      if (tinyStair) {
+        checks.push({
+          status: 'tip',
+          title: `Staircase May Feel Tight (${Math.round(tinyStair.w * tinyStair.d)} sq.ft)`,
+          detail: `Target ≥ 7'×11' (${risers} steps @ ~6.5" riser, 10" tread) for safe dog-leg turn & landing.`,
+        });
+      } else {
+        checks.push({
+          status: 'pass',
+          title: `Staircase Sized (~${risers} Risers)`,
+          detail: `Footprint supports comfortable 6"–6.5" risers for ${f2fFt.toFixed(1)}' floor-to-floor height.`,
+        });
+      }
+    }
+
+    // 4. Vertical alignment check (1F over GF)
+    const gfStair = activeRooms.find((r) => r.floor === 0 && r.type === 'staircase');
+    const ffStair = activeRooms.find((r) => r.floor === 1 && r.type === 'staircase');
+    if (gfStair && ffStair) {
+      if (rectsOverlap(gfStair, ffStair, 1.0)) {
+        checks.push({
+          status: 'pass',
+          title: 'Staircase Vertically Aligned',
+          detail: 'GF & 1F staircases stack cleanly — saves structural beams and slab cutouts.',
+        });
+      } else {
+        checks.push({
+          status: 'tip',
+          title: 'Staircases Offset Across Floors',
+          detail: 'Toggle "GF Ghost Underlay" while editing 1F to align staircase & plumbing stacks.',
+        });
+      }
+    }
+
+    const gfBaths = activeRooms.filter((r) => r.floor === 0 && (r.type === 'bath' || r.type === 'kitchen_wet' || r.type === 'utility'));
+    const ffBaths = activeRooms.filter((r) => r.floor === 1 && r.type === 'bath');
+    if (ffBaths.length > 0 && gfBaths.length > 0) {
+      const anyAligned = ffBaths.some((fb) => gfBaths.some((gb) => rectsOverlap(fb, gb, 0.5)));
+      if (anyAligned) {
+        checks.push({
+          status: 'pass',
+          title: 'Wet Plumbing Stack Aligned',
+          detail: 'Upper bath aligns near GF wet zone for straight vertical SWR drainage shafts.',
+        });
+      } else {
+        checks.push({
+          status: 'info',
+          title: 'Check Upper Bath Pipe Routing',
+          detail: 'Try stacking 1F bath over GF bath/utility to avoid concealed pipes over living ceilings.',
+        });
+      }
+    }
+  }
+
+  // 5. Pooja room NE check
   const pooja = activeRooms.find((r) => r.type === 'pooja');
   if (pooja) {
     const z = getVastuZone((pooja.x + pooja.w / 2) / width, (pooja.y + pooja.d / 2) / depth, roadFacing);
@@ -304,14 +479,10 @@ export function evaluateDesignChecks(plan) {
     }
   }
 
-  // 3. Kitchen SE / NW check
+  // 6. Kitchen SE / NW check
   const kitchen = activeRooms.find((r) => r.type === 'kitchen_wet' || r.type === 'kitchen_dry');
   if (kitchen) {
-    const z = getVastuZone(
-      (kitchen.x + kitchen.w / 2) / width,
-      (kitchen.y + kitchen.d / 2) / depth,
-      roadFacing
-    );
+    const z = getVastuZone((kitchen.x + kitchen.w / 2) / width, (kitchen.y + kitchen.d / 2) / depth, roadFacing);
     if (['SE', 'NW'].includes(z.code)) {
       checks.push({
         status: 'pass',
@@ -327,14 +498,10 @@ export function evaluateDesignChecks(plan) {
     }
   }
 
-  // 4. Master Bedroom SW check
+  // 7. Master Bedroom SW check
   const master = activeRooms.find((r) => r.type === 'master_bed');
   if (master) {
-    const z = getVastuZone(
-      (master.x + master.w / 2) / width,
-      (master.y + master.d / 2) / depth,
-      roadFacing
-    );
+    const z = getVastuZone((master.x + master.w / 2) / width, (master.y + master.d / 2) / depth, roadFacing);
     if (z.code === 'SW' || z.code === 'S' || z.code === 'W') {
       checks.push({
         status: 'pass',
@@ -350,7 +517,7 @@ export function evaluateDesignChecks(plan) {
     }
   }
 
-  // 5. Passive cooling & Mutram check
+  // 8. Passive cooling & Mutram check
   const mutram = activeRooms.find((r) => r.type === 'mutram' || r.openToSky);
   if (mutram) {
     checks.push({
@@ -362,11 +529,11 @@ export function evaluateDesignChecks(plan) {
     checks.push({
       status: 'info',
       title: 'Add a Lightwell or Mutram',
-      detail: 'Even a 6\'×6\' skylight shaft cuts daytime lighting and heat buildup.',
+      detail: "Even a 6'×6' skylight shaft cuts daytime lighting and heat buildup.",
     });
   }
 
-  // 6. RWH / Sump check
+  // 9. RWH / Sump check
   const sump = activeRooms.find((r) => r.type === 'sump_rwh');
   if (sump) {
     checks.push({
@@ -385,9 +552,6 @@ export function evaluateDesignChecks(plan) {
   return checks;
 }
 
-/**
- * Clamp value between min and max.
- */
 export function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
 }

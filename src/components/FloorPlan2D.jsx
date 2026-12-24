@@ -180,12 +180,30 @@ export function FloorPlanDrawing({
   onSelectRoom,
   onStartDrag,
   onStartResize,
+  onStartDragFurniture,
 }) {
   const { width, depth, roadFacing, setbacks } = plan.plot;
+  const roadWidthFt = Number(plan.plot.roadWidthFt) || 30;
   const plotW = width * PX_PER_FT;
   const plotD = depth * PX_PER_FT;
   const rooms = plan.rooms.filter((r) => r.floor === floor);
+  const gfRooms = floor > 0 && overlays.gfGhost ? plan.rooms.filter((r) => r.floor === 0) : [];
   const wallStrokePx = Math.max(4, (plan.plot.outerWallIn / 12) * PX_PER_FT * 0.55);
+
+  // Deduplicated RCC column grid positions at structural room corners (within 1.5 ft)
+  const columns = [];
+  if (overlays.columns) {
+    const rawPts = [];
+    for (const r of rooms) {
+      if (r.type === 'sump_rwh' || r.openToSky) continue;
+      rawPts.push([r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.d], [r.x + r.w, r.y + r.d]);
+    }
+    for (const [cx, cy] of rawPts) {
+      if (!columns.some((p) => Math.hypot(p[0] - cx, p[1] - cy) < 1.5)) {
+        columns.push([cx, cy]);
+      }
+    }
+  }
 
   const facingLabel =
     roadFacing === 'N' ? 'NORTH' : roadFacing === 'E' ? 'EAST' : roadFacing === 'S' ? 'SOUTH' : 'WEST';
@@ -226,6 +244,42 @@ export function FloorPlanDrawing({
       <rect x={0} y={0} width={plotW} height={plotD} fill="#fdfaf3" stroke="#1e2420" strokeWidth={2.5} />
       <rect x={0} y={0} width={plotW} height={plotD} fill={`url(#grid5-${floor})`} pointerEvents="none" />
 
+      {/* Ground Floor Ghost Underlay (when editing 1F / 2F) */}
+      {gfRooms.length > 0 && (
+        <g pointerEvents="none" opacity={0.32}>
+          {gfRooms.map((gr) => {
+            const highlight = gr.type === 'staircase' || gr.type === 'bath' || gr.type === 'kitchen_wet' || gr.type === 'utility';
+            return (
+              <g key={`ghost-${gr.id}`}>
+                <rect
+                  x={gr.x * PX_PER_FT}
+                  y={gr.y * PX_PER_FT}
+                  width={gr.w * PX_PER_FT}
+                  height={gr.d * PX_PER_FT}
+                  fill={highlight ? '#b8d4c5' : 'none'}
+                  stroke="#2f664f"
+                  strokeWidth={1.3}
+                  strokeDasharray="5 3"
+                />
+                {highlight && (
+                  <text
+                    x={(gr.x + gr.w / 2) * PX_PER_FT}
+                    y={(gr.y + gr.d / 2) * PX_PER_FT}
+                    textAnchor="middle"
+                    fontSize="7.5"
+                    fontFamily="JetBrains Mono, monospace"
+                    fill="#1d4735"
+                    fontWeight="700"
+                  >
+                    GF {gr.label.toUpperCase()}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </g>
+      )}
+
       {/* Road strip along bottom */}
       <g pointerEvents="none">
         <rect x={-18} y={plotD + 16} width={plotW + 36} height={32} rx={3} fill="#3d4340" />
@@ -239,18 +293,18 @@ export function FloorPlanDrawing({
           strokeDasharray="12 10"
           opacity={0.7}
         />
-        <rect x={plotW / 2 - 96} y={plotD + 22} width={192} height={20} rx={4} fill="#3d4340" />
+        <rect x={plotW / 2 - 116} y={plotD + 22} width={232} height={20} rx={4} fill="#3d4340" />
         <text
           x={plotW / 2}
           y={plotD + 36}
           textAnchor="middle"
           fill="#f5f1e8"
-          fontSize="10"
+          fontSize="9.8"
           fontWeight="700"
-          letterSpacing="0.14em"
+          letterSpacing="0.11em"
           fontFamily="JetBrains Mono, monospace"
         >
-          APPROACH ROAD ({facingLabel} FACING)
+          {formatLengthShort(roadWidthFt, unitSystem)} APPROACH ROAD · {facingLabel}
         </text>
       </g>
 
@@ -367,7 +421,7 @@ export function FloorPlanDrawing({
               </g>
             )}
 
-            {/* Furniture blocks */}
+            {/* Furniture blocks (draggable inside selected room) */}
             {overlays.furniture &&
               (room.furniture || []).map((fu) => {
                 const fmeta = FURNITURE_MAP[fu.preset];
@@ -380,10 +434,19 @@ export function FloorPlanDrawing({
                     height={fu.d * PX_PER_FT}
                     rx={3}
                     fill={fmeta?.color || '#7c847d'}
-                    fillOpacity={0.28}
+                    fillOpacity={isSelected ? 0.42 : 0.28}
                     stroke={fmeta?.color || '#5e6660'}
-                    strokeWidth={1}
-                    pointerEvents="none"
+                    strokeWidth={isSelected ? 1.5 : 1}
+                    style={{ cursor: isSelected ? 'grab' : 'default' }}
+                    pointerEvents={isSelected ? 'all' : 'none'}
+                    onPointerDown={
+                      isSelected
+                        ? (e) => {
+                            e.stopPropagation();
+                            onStartDragFurniture?.(e, room, fu);
+                          }
+                        : undefined
+                    }
                   />
                 );
               })}
@@ -593,6 +656,43 @@ export function FloorPlanDrawing({
         </g>
       )}
 
+      {/* Running Setback Dimension Chain (right side readout when setbacks overlay is ON) */}
+      {overlays.setbacks && (
+        <g pointerEvents="none" fontFamily="JetBrains Mono, monospace" fontSize="8" fill="#8f3f26" fontWeight="600">
+          <text x={setbacks.left * PX_PER_FT / 2} y={plotD + 11} textAnchor="middle">
+            L:{formatLengthShort(setbacks.left, unitSystem)}
+          </text>
+          <text x={plotW - (setbacks.right * PX_PER_FT) / 2} y={plotD + 11} textAnchor="middle">
+            R:{formatLengthShort(setbacks.right, unitSystem)}
+          </text>
+          <text x={plotW / 2} y={plotD + 11} textAnchor="middle">
+            FRONT: {formatLengthShort(setbacks.front, unitSystem)}
+          </text>
+          <text x={plotW + 6} y={Math.max(12, setbacks.rear * PX_PER_FT / 2 + 4)} textAnchor="start">
+            REAR {formatLengthShort(setbacks.rear, unitSystem)}
+          </text>
+        </g>
+      )}
+
+      {/* RCC Structural Column Grid (9" x 12" suggestions) */}
+      {overlays.columns && columns.length > 0 && (
+        <g pointerEvents="none">
+          {columns.map(([cx, cy], idx) => (
+            <rect
+              key={`col-${idx}`}
+              x={cx * PX_PER_FT - 5}
+              y={cy * PX_PER_FT - 4}
+              width={10}
+              height={8}
+              fill="#1e2420"
+              stroke="#fff"
+              strokeWidth={1}
+              rx={1}
+            />
+          ))}
+        </g>
+      )}
+
       {/* Compass Rose */}
       {renderCompassBadge(plotW + 40, 24, roadFacing)}
     </g>
@@ -661,6 +761,23 @@ export default function FloorPlan2D({
     };
   };
 
+  const handleStartDragFurniture = (e, room, fu) => {
+    onCommitHistory?.();
+    const start = clientToWorldFt(e.clientX, e.clientY);
+    interactionRef.current = {
+      mode: 'furniture',
+      roomId: room.id,
+      roomW: room.w,
+      roomD: room.d,
+      furnId: fu.id,
+      furnW: fu.w,
+      furnD: fu.d,
+      startFt: start,
+      originFurn: { x: fu.x, y: fu.y },
+      originList: room.furniture || [],
+    };
+  };
+
   const handleBgPointerDown = (e) => {
     if (e.target === svgRef.current || e.target.dataset?.bg === 'true') {
       onSelectRoom(null);
@@ -693,6 +810,14 @@ export default function FloorPlan2D({
       const curr = clientToWorldFt(e.clientX, e.clientY);
       const dx = curr.x - state.startFt.x;
       const dy = curr.y - state.startFt.y;
+      if (state.mode === 'furniture') {
+        const fx = clamp(snapTo(state.originFurn.x + dx, 0.5), 0.1, Math.max(0.1, state.roomW - state.furnW - 0.1));
+        const fy = clamp(snapTo(state.originFurn.y + dy, 0.5), 0.1, Math.max(0.1, state.roomD - state.furnD - 0.1));
+        const nextFurn = state.originList.map((f) => (f.id === state.furnId ? { ...f, x: fx, y: fy } : f));
+        onUpdateRoom(state.roomId, { furniture: nextFurn }, { skipHistory: true });
+        return;
+      }
+
       const { x, y, w, d } = state.origin;
 
       if (state.mode === 'drag') {
@@ -795,6 +920,7 @@ export default function FloorPlan2D({
             onSelectRoom={onSelectRoom}
             onStartDrag={handleStartDrag}
             onStartResize={handleStartResize}
+            onStartDragFurniture={handleStartDragFurniture}
           />
         </svg>
 

@@ -901,7 +901,9 @@ export const TEMPLATES = [
   },
 ];
 
+import { normalizePlan } from '../utils/units';
+
 export function getTemplatePlan(templateId) {
   const found = TEMPLATES.find((t) => t.id === templateId) || TEMPLATES[0];
-  return deepClone(found.plan);
+  return normalizePlan(deepClone(found.plan));
 }

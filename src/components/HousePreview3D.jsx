@@ -382,10 +382,11 @@ export default function HousePreview3D({
     }
 
     const { width: plotW, depth: plotD, ceilingHeightFt, outerWallIn, floors } = plan.plot;
+    const roadWidthFt = Number(plan.plot.roadWidthFt) || 30;
     const wallH = ceilingHeightFt || 10;
     const wallT = Math.max(0.45, (outerWallIn || 9) / 12);
-    const slabH = 0.55;
-    const plinthH = 1.4;
+    const slabH = (plan.plot.slabThicknessIn || 5) / 12 + 0.13;
+    const plinthH = clamp(Number(plan.plot.plinthHeightFt) || 2.5, 1.0, 5.0);
     const wallColor = WALL_FINISH_MAP[plan.plot.wallFinish]?.color || '#f4f0e6';
 
     const wallMat = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.88, metalness: 0.02 });
@@ -395,6 +396,7 @@ export default function HousePreview3D({
     const timberMat = new THREE.MeshStandardMaterial({ color: '#6b4226', roughness: 0.72 });
     const doorMat = new THREE.MeshStandardMaterial({ color: '#6e3f22', roughness: 0.65 });
     const frameMat = new THREE.MeshStandardMaterial({ color: '#dfd6c7', roughness: 0.8 });
+    const tankMat = new THREE.MeshStandardMaterial({ color: '#e8e5dc', roughness: 0.6, metalness: 0.1 });
     const glassMat = new THREE.MeshPhysicalMaterial({
       color: '#9ec5d6',
       transparent: true,
@@ -423,14 +425,30 @@ export default function HousePreview3D({
     plotBase.receiveShadow = true;
     group.add(plotBase);
 
-    // Asphalt Road along +Z (bottom of 2D plan)
+    // Asphalt Road along +Z (bottom of 2D plan), width reflects roadWidthFt capped visually
+    const visRoadD = Math.min(22, Math.max(9, roadWidthFt * 0.4));
     const road = new THREE.Mesh(
-      new THREE.BoxGeometry(plotW + 24, 0.16, 11),
+      new THREE.BoxGeometry(plotW + 28, 0.16, visRoadD),
       new THREE.MeshStandardMaterial({ color: '#3b403d', roughness: 0.92 })
     );
-    road.position.set(0, 0.03, plotD / 2 + 6.5);
+    road.position.set(0, 0.03, plotD / 2 + visRoadD / 2 + 1.0);
     road.receiveShadow = true;
     group.add(road);
+
+    // 3D North Arrow Cone Marker on corner beside plot
+    const facing = plan.plot.roadFacing || 'E';
+    const nRotY = facing === 'N' ? Math.PI : facing === 'E' ? Math.PI / 2 : facing === 'S' ? 0 : -Math.PI / 2;
+    const northGroup = new THREE.Group();
+    const nCone = new THREE.Mesh(
+      new THREE.ConeGeometry(1.1, 3.2, 4),
+      new THREE.MeshStandardMaterial({ color: '#b85032', roughness: 0.6 })
+    );
+    nCone.rotation.x = -Math.PI / 2;
+    nCone.position.set(0, 0.4, -1.6);
+    northGroup.add(nCone);
+    northGroup.position.set(plotW / 2 + 5.5, 0.05, -plotD / 2 + 2.5);
+    northGroup.rotation.y = nRotY;
+    group.add(northGroup);
 
     // Low TN Compound Wall around Left/Right/Rear + split Front gate
     const compH = 4.2;
@@ -494,7 +512,7 @@ export default function HousePreview3D({
           maxBZ = Math.max(maxBZ, rz + room.d / 2);
         }
 
-        // Plinth foundation under GF
+        // Plinth foundation under GF + front entry steps for Thinnai
         if (f === 0 && room.type !== 'sump_rwh') {
           const plinth = new THREE.Mesh(
             new THREE.BoxGeometry(room.w, plinthH, room.d),
@@ -503,6 +521,26 @@ export default function HousePreview3D({
           plinth.position.set(rx, plinthH / 2, rz);
           plinth.receiveShadow = true;
           group.add(plinth);
+
+          if (room.type === 'thinnai') {
+            const stepCount = Math.max(2, Math.round(plinthH / 0.65));
+            for (let s = 0; s < stepCount; s++) {
+              const sh = plinthH / stepCount;
+              const stepW = Math.min(5.5, room.w * 0.45);
+              const stepMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(stepW, sh * (stepCount - s), 0.95),
+                new THREE.MeshStandardMaterial({ color: '#b8ae9e', roughness: 0.9 })
+              );
+              stepMesh.position.set(
+                rx,
+                (sh * (stepCount - s)) / 2,
+                rz + room.d / 2 + (s + 0.5) * 0.95
+              );
+              stepMesh.receiveShadow = true;
+              stepMesh.castShadow = true;
+              group.add(stepMesh);
+            }
+          }
         }
 
         // Sump / RWH pit shown recessed with water sheen
@@ -597,16 +635,43 @@ export default function HousePreview3D({
             }
           }
         } else {
-          // Enclosed room walls with real doors & windows
+          // Enclosed room walls with real doors & windows + shared-wall cutouts from touching neighbors
           const openings = room.openings || [];
           const edges = [
-            { key: 'N', len: room.w, px: rx, pz: rz - room.d / 2, rotY: Math.PI },
-            { key: 'S', len: room.w, px: rx, pz: rz + room.d / 2, rotY: 0 },
-            { key: 'W', len: room.d, px: rx - room.w / 2, pz: rz, rotY: -Math.PI / 2 },
-            { key: 'E', len: room.d, px: rx + room.w / 2, pz: rz, rotY: Math.PI / 2 },
+            { key: 'N', opp: 'S', len: room.w, px: rx, pz: rz - room.d / 2, rotY: Math.PI },
+            { key: 'S', opp: 'N', len: room.w, px: rx, pz: rz + room.d / 2, rotY: 0 },
+            { key: 'W', opp: 'E', len: room.d, px: rx - room.w / 2, pz: rz, rotY: -Math.PI / 2 },
+            { key: 'E', opp: 'W', len: room.d, px: rx + room.w / 2, pz: rz, rotY: Math.PI / 2 },
           ];
           for (const ed of edges) {
-            const ops = openings.filter((o) => o.wall === ed.key);
+            const ops = [...openings.filter((o) => o.wall === ed.key)];
+            // Project door/arch openings from adjacent rooms touching this wall edge
+            for (const other of floorRooms) {
+              if (other.id === room.id || other.openToSky || other.semiOpen) continue;
+              const isHoriz = ed.key === 'N' || ed.key === 'S';
+              const touches =
+                (ed.key === 'N' && Math.abs(other.y + other.d - room.y) < 0.75) ||
+                (ed.key === 'S' && Math.abs(other.y - (room.y + room.d)) < 0.75) ||
+                (ed.key === 'W' && Math.abs(other.x + other.w - room.x) < 0.75) ||
+                (ed.key === 'E' && Math.abs(other.x - (room.x + room.w)) < 0.75);
+              if (!touches) continue;
+              for (const op of other.openings || []) {
+                if (op.wall !== ed.opp || op.kind === 'window') continue;
+                const worldCenter = isHoriz
+                  ? other.x + other.w * clamp(op.offset ?? 0.5, 0.1, 0.9)
+                  : other.y + other.d * clamp(op.offset ?? 0.5, 0.1, 0.9);
+                const myStart = isHoriz ? room.x : room.y;
+                if (worldCenter > myStart + 0.4 && worldCenter < myStart + ed.len - 0.4) {
+                  const mappedOffset = (worldCenter - myStart) / ed.len;
+                  // Skip if we already have an opening right there
+                  const dup = ops.some((eo) => Math.abs((eo.offset ?? 0.5) - mappedOffset) * ed.len < 1.8);
+                  if (!dup) {
+                    ops.push({ ...op, id: `shared_${op.id}`, offset: mappedOffset, wall: ed.key });
+                  }
+                }
+              }
+            }
+
             const wallObj = buildWallWithOpenings({
               length: ed.len,
               wallH: currentWallH,
@@ -646,7 +711,7 @@ export default function HousePreview3D({
           }
         }
 
-        // Staircase steps in 3D
+        // Staircase steps in 3D + Terrace Headroom (Mumty) & Overhead Water Tank (OHT)
         if (room.type === 'staircase') {
           const steps = 11;
           for (let s = 0; s < steps; s++) {
@@ -661,6 +726,33 @@ export default function HousePreview3D({
             );
             tread.castShadow = true;
             group.add(tread);
+          }
+
+          if (showRoof && f === maxVisibleFloor && roofStyle !== 'sloped_tile') {
+            const mumtyH = 8.0;
+            const mumtyY = baseY + wallH + slabH;
+            const mumty = new THREE.Mesh(
+              new THREE.BoxGeometry(Math.max(5.5, room.w), mumtyH, Math.max(7.5, room.d * 0.72)),
+              wallMat
+            );
+            mumty.position.set(rx, mumtyY + mumtyH / 2, rz);
+            mumty.castShadow = true;
+            mumty.receiveShadow = true;
+            group.add(mumty);
+
+            const mumtyCap = new THREE.Mesh(
+              new THREE.BoxGeometry(Math.max(6.1, room.w + 0.8), 0.45, Math.max(8.1, room.d * 0.72 + 0.8)),
+              coolRoofMat
+            );
+            mumtyCap.position.set(rx, mumtyY + mumtyH + 0.22, rz);
+            mumtyCap.castShadow = true;
+            group.add(mumtyCap);
+
+            // Overhead water tank (OHT) cylinder on headroom roof
+            const oht = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 3.6, 18), tankMat);
+            oht.position.set(rx, mumtyY + mumtyH + 2.2, rz);
+            oht.castShadow = true;
+            group.add(oht);
           }
         }
 

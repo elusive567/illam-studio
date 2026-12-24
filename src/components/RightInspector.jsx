@@ -3,6 +3,7 @@ import {
   Trash2,
   Copy,
   X,
+  RotateCw,
   CheckCircle2,
   AlertTriangle,
   Info,
@@ -29,6 +30,7 @@ export default function RightInspector({
   onDuplicateRoom,
   onRemoveOpening,
   onRemoveFurniture,
+  onRotateFurniture,
   unitSystem,
   costTier,
   onCostTierChange,
@@ -203,19 +205,35 @@ export default function RightInspector({
 
             {selectedRoom.furniture?.length > 0 && (
               <div className="field">
-                <label>Furniture ({selectedRoom.furniture.length})</label>
+                <label>Furniture ({selectedRoom.furniture.length}) — drag inside room</label>
                 <div className="item-chip-list">
                   {selectedRoom.furniture.map((fu) => (
                     <div className="item-chip" key={fu.id}>
-                      <span>{FURNITURE_MAP[fu.preset]?.label || fu.preset}</span>
-                      <button
-                        type="button"
-                        className="item-chip-remove"
-                        onClick={() => onRemoveFurniture(selectedRoom.id, fu.id)}
-                        aria-label="Remove furniture"
-                      >
-                        <X size={12} />
-                      </button>
+                      <span>
+                        {FURNITURE_MAP[fu.preset]?.label || fu.preset}{' '}
+                        <span className="mono" style={{ color: 'var(--ink-muted)' }}>
+                          {formatLengthShort(fu.w, unitSystem)}×{formatLengthShort(fu.d, unitSystem)}
+                        </span>
+                      </span>
+                      <div style={{ display: 'inline-flex', gap: 2 }}>
+                        <button
+                          type="button"
+                          className="item-chip-remove"
+                          onClick={() => onRotateFurniture?.(selectedRoom.id, fu.id)}
+                          title="Rotate 90°"
+                          aria-label="Rotate furniture"
+                        >
+                          <RotateCw size={11} />
+                        </button>
+                        <button
+                          type="button"
+                          className="item-chip-remove"
+                          onClick={() => onRemoveFurniture(selectedRoom.id, fu.id)}
+                          aria-label="Remove furniture"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -255,7 +273,8 @@ export default function RightInspector({
         {/* Indian Plot & Area Metrics */}
         <div className="panel-section">
           <div className="section-label">
-            <span>Indian Plot &amp; Area Summary</span>
+            <span>Plot &amp; Architect Area Summary</span>
+            <span className="mono">{plan.plot.roadWidthFt || 30}&apos; Rd</span>
           </div>
           <div className="metrics-primary">
             <div className="metric-hero">
@@ -273,19 +292,24 @@ export default function RightInspector({
 
             <div className="metric-kv-grid">
               <div className="metric-kv">
-                <div className="metric-k">Built-Up Area</div>
-                <div className="metric-v">{formatArea(metrics.totalBuiltUp, unitSystem)}</div>
-              </div>
-              <div className="metric-kv">
-                <div className="metric-k">Est. Carpet (~82%)</div>
+                <div className="metric-k">Room Carpet</div>
                 <div className="metric-v">{formatArea(metrics.carpetArea, unitSystem)}</div>
               </div>
               <div className="metric-kv">
-                <div className="metric-k">FSI Achieved</div>
-                <div className="metric-v">{metrics.fsi.toFixed(2)}</div>
+                <div className="metric-k">Built-Up (+14%)</div>
+                <div className="metric-v">{formatArea(metrics.totalBuiltUp, unitSystem)}</div>
               </div>
               <div className="metric-kv">
-                <div className="metric-k">Ground Coverage</div>
+                <div className="metric-k">FSI Achieved</div>
+                <div className="metric-v">
+                  {metrics.fsi.toFixed(2)}{' '}
+                  <span style={{ fontSize: 9.5, color: 'var(--ink-muted)' }}>
+                    / ~{metrics.recommendedMaxFsi}
+                  </span>
+                </div>
+              </div>
+              <div className="metric-kv">
+                <div className="metric-k">GF Coverage</div>
                 <div className="metric-v">
                   {metrics.coveragePct.toFixed(0)}%{' '}
                   <span style={{ fontSize: 10, color: 'var(--accent-palm)' }}>
@@ -310,14 +334,17 @@ export default function RightInspector({
                 </span>
               ))}
             </div>
+            <div style={{ fontSize: 10, color: 'var(--ink-muted)' }}>
+              TNCDBR 2019 ({plan.plot.roadWidthFt || 30}&apos; road): {metrics.permittedFsiNote} · Plinth {plan.plot.plinthHeightFt || 2.5}&apos; · ~{metrics.requiredRisers} stair risers/floor
+            </div>
           </div>
         </div>
 
-        {/* Indicative TN Construction Budget */}
+        {/* Indicative TN Construction & All-In Turnkey Budget */}
         <div className="panel-section">
           <div className="section-label">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <IndianRupee size={11} /> TN Indicative Budget
+              <IndianRupee size={11} /> TN Turnkey Budget
             </span>
             <span className="mono">
               {unitSystem === 'metric'
@@ -343,28 +370,36 @@ export default function RightInspector({
             </div>
 
             <div>
-              <div className="cost-total">{formatINR(metrics.estimatedCost)}</div>
-              <div style={{ fontSize: 10.5, color: 'var(--ink-secondary)' }}>{metrics.tier.note}</div>
+              <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ink-muted)' }}>
+                Est. All-In Turnkey (+15% Site &amp; Fees)
+              </div>
+              <div className="cost-total">{formatINR(metrics.allInCost)}</div>
+              <div style={{ fontSize: 10.5, color: 'var(--ink-secondary)' }}>
+                Build Only: <strong className="mono">{formatINR(metrics.estimatedCost)}</strong> · Site/EB/Approvals:{' '}
+                <strong className="mono">{formatINR(metrics.siteAndApprovalsCost)}</strong>
+              </div>
             </div>
 
             <div className="cost-bar" aria-hidden="true">
-              <div className="cost-bar-civil" style={{ width: `${metrics.tier.civilRatio * 100}%` }} />
-              <div
-                className="cost-bar-interior"
-                style={{ width: `${(1 - metrics.tier.civilRatio) * 100}%` }}
-              />
+              <div className="cost-bar-civil" style={{ width: `${(metrics.civilCost / Math.max(1, metrics.allInCost)) * 100}%` }} />
+              <div className="cost-bar-interior" style={{ width: `${(metrics.interiorCost / Math.max(1, metrics.allInCost)) * 100}%` }} />
+              <div style={{ flex: 1, background: '#b88635' }} />
             </div>
 
-            <div className="cost-legend mono">
+            <div className="cost-legend mono" style={{ flexWrap: 'wrap', gap: 4 }}>
               <span>Civil: {formatINR(metrics.civilCost)}</span>
               <span>Interiors: {formatINR(metrics.interiorCost)}</span>
+              <span style={{ color: '#875f1a' }}>Site/Fees: {formatINR(metrics.siteAndApprovalsCost)}</span>
+            </div>
+            <div style={{ fontSize: 10, color: 'var(--ink-muted)' }}>
+              Site/Fees covers compound wall, sump, septic/STP, borewell, TANGEDCO EB, DTCP/CMDA &amp; architect fees.
             </div>
           </div>
         </div>
 
-        {/* Vastu & Climate Insights */}
+        {/* Vastu, Climate & Architect Checks */}
         <div className="panel-section">
-          <div className="section-label">Vastu &amp; TN Climate Check</div>
+          <div className="section-label">Architect, Vastu &amp; Climate Checks</div>
           <div className="check-list">
             {checks.map((c, idx) => (
               <div className={`check-item ${c.status}`} key={idx}>

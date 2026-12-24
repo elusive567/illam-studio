@@ -8,6 +8,9 @@ import {
   WALL_FINISHES,
 } from '../data/catalog';
 import {
+  SOIL_TYPES,
+  PLOT_SHAPES,
+  NEIGHBOR_OPTIONS,
   formatLengthShort,
   getFloorLabel,
   canvasEdgeToCompass,
@@ -34,6 +37,13 @@ export default function LeftPalette({
   const [targetWall, setTargetWall] = useState('S');
 
   const plotArea = plan.plot.width * plan.plot.depth;
+  const siteBrief = plan.plot.siteBrief || {};
+
+  const updateSiteBrief = (patch) => {
+    onUpdatePlot({
+      siteBrief: { ...siteBrief, ...patch },
+    });
+  };
 
   return (
     <aside className="rail rail-left" aria-label="Architecture palette">
@@ -124,7 +134,7 @@ export default function LeftPalette({
             </div>
 
             <div className="panel-section">
-              <div className="section-label">Road Facing (Compass)</div>
+              <div className="section-label">Road Facing &amp; TNCDBR Inputs</div>
               <div className="facing-grid">
                 {['N', 'E', 'S', 'W'].map((dir) => (
                   <button
@@ -137,6 +147,38 @@ export default function LeftPalette({
                     {dir === 'N' ? 'North' : dir === 'E' ? 'East' : dir === 'S' ? 'South' : 'West'}
                   </button>
                 ))}
+              </div>
+              <div className="field-grid" style={{ marginTop: 4 }}>
+                <div className="field">
+                  <label htmlFor="road-width-select">Road Width (ft)</label>
+                  <select
+                    id="road-width-select"
+                    className="select input-mono"
+                    value={plan.plot.roadWidthFt || 30}
+                    onChange={(e) => onUpdatePlot({ roadWidthFt: Number(e.target.value) })}
+                  >
+                    {[16, 20, 24, 30, 40, 60].map((w) => (
+                      <option key={w} value={w}>
+                        {w}&apos; ({(w * 0.3048).toFixed(1)}m)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="plinth-height-select">Plinth Height</label>
+                  <select
+                    id="plinth-height-select"
+                    className="select input-mono"
+                    value={plan.plot.plinthHeightFt || 2.5}
+                    onChange={(e) => onUpdatePlot({ plinthHeightFt: Number(e.target.value) })}
+                  >
+                    {[1.5, 2, 2.5, 3, 3.5, 4, 4.5].map((h) => (
+                      <option key={h} value={h}>
+                        {h}&apos; above road
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -204,6 +246,115 @@ export default function LeftPalette({
             </div>
 
             <div className="panel-section">
+              <div className="section-label">Site &amp; 20-Year Family Brief</div>
+              <div className="field-grid">
+                <div className="field">
+                  <label htmlFor="soil-type-select">Soil Type</label>
+                  <select
+                    id="soil-type-select"
+                    className="select"
+                    value={siteBrief.soilType || 'red_earth'}
+                    onChange={(e) => updateSiteBrief({ soilType: e.target.value })}
+                  >
+                    {SOIL_TYPES.map((s) => (
+                      <option key={s.id} value={s.id}>{s.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="plot-shape-select">Plot Shape (FMB)</label>
+                  <select
+                    id="plot-shape-select"
+                    className="select"
+                    value={siteBrief.plotShape || 'rectangular'}
+                    onChange={(e) => updateSiteBrief({ plotShape: e.target.value })}
+                  >
+                    {PLOT_SHAPES.map((s) => (
+                      <option key={s.id} value={s.id}>{s.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="field-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                {[
+                  { key: 'neighborLeft', label: 'Left Side' },
+                  { key: 'neighborRear', label: 'Rear Side' },
+                  { key: 'neighborRight', label: 'Right Side' },
+                ].map(({ key, label }) => (
+                  <div className="field" key={key}>
+                    <label>{label}</label>
+                    <select
+                      className="select"
+                      style={{ padding: '5px 4px', fontSize: 10.5 }}
+                      value={siteBrief[key] || 'open'}
+                      onChange={(e) => updateSiteBrief({ [key]: e.target.value })}
+                    >
+                      {NEIGHBOR_OPTIONS.map((n) => (
+                        <option key={n.id} value={n.id}>{n.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+
+              <div className="field-grid">
+                <div className="field">
+                  <label htmlFor="occupants-input">Occupants</label>
+                  <input
+                    id="occupants-input"
+                    className="input input-mono"
+                    type="number"
+                    min="1"
+                    max="20"
+                    value={siteBrief.occupants ?? 4}
+                    onChange={(e) => updateSiteBrief({ occupants: Math.max(1, Number(e.target.value) || 4) })}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="future-exp-select">Column Sizing</label>
+                  <select
+                    id="future-exp-select"
+                    className="select"
+                    value={siteBrief.futureExpansion || 'g_plus_1'}
+                    onChange={(e) => updateSiteBrief({ futureExpansion: e.target.value })}
+                  >
+                    <option value="g">Future G only</option>
+                    <option value="g_plus_1">Future G+1</option>
+                    <option value="g_plus_2">Future G+2</option>
+                  </select>
+                </div>
+              </div>
+
+              <label className="toggle-row" style={{ padding: '4px 8px' }}>
+                <span style={{ fontSize: 11, fontWeight: 600 }}>Elder-friendly GF bed &amp; bath</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(siteBrief.elderFriendlyGF)}
+                  onChange={(e) => updateSiteBrief({ elderFriendlyGF: e.target.checked })}
+                />
+              </label>
+              <div className="field-grid">
+                <label className="toggle-row" style={{ padding: '4px 7px' }}>
+                  <span style={{ fontSize: 10.5, fontWeight: 600 }}>Solar Ready</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(siteBrief.solarReady)}
+                    onChange={(e) => updateSiteBrief({ solarReady: e.target.checked })}
+                  />
+                </label>
+                <label className="toggle-row" style={{ padding: '4px 7px' }}>
+                  <span style={{ fontSize: 10.5, fontWeight: 600 }}>EV Conduit</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(siteBrief.evCharger)}
+                    onChange={(e) => updateSiteBrief({ evCharger: e.target.checked })}
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="panel-section">
               <div className="section-label">Indian Wall &amp; Ceiling Defaults</div>
               <div className="field-grid">
                 <div className="field">
@@ -260,7 +411,7 @@ export default function LeftPalette({
           <>
             <div className="hint-box hint-box-palm">
               Click any room below to place it on <strong>{getFloorLabel(activeFloor)}</strong>.
-              Drag to move and pull corners to resize.
+              Drag rooms to move, drag corners to resize, or drag furniture inside the selected room.
             </div>
             {ROOM_GROUPS.map((group) => (
               <div className="panel-section" key={group}>
@@ -295,7 +446,7 @@ export default function LeftPalette({
             {!selectedRoom ? (
               <div className="hint-box">
                 Select any room on the 2D floor plan first to place doors, windows, archways, or
-                scale furniture inside it.
+                draggable furniture blocks inside it.
               </div>
             ) : (
               <div className="hint-box hint-box-palm">
@@ -375,8 +526,20 @@ export default function LeftPalette({
         {tab === 'overlays' && (
           <>
             <div className="panel-section">
-              <div className="section-label">Architectural Overlays</div>
+              <div className="section-label">Architect Drafting Overlays</div>
               {[
+                {
+                  key: 'gfGhost',
+                  id: 'toggle-gf-ghost',
+                  title: 'GF Ghost Underlay (on 1F/2F)',
+                  desc: 'Stack stairs & bath plumbing over Ground Floor',
+                },
+                {
+                  key: 'columns',
+                  id: 'toggle-columns',
+                  title: 'RCC Column Grid (9"×12")',
+                  desc: 'Suggested structural column corner points',
+                },
                 {
                   key: 'vastu',
                   id: 'toggle-vastu',
@@ -393,7 +556,7 @@ export default function LeftPalette({
                   key: 'setbacks',
                   id: 'toggle-setbacks',
                   title: 'CMDA / DTCP Setbacks',
-                  desc: 'Dashed buildable envelope guideline',
+                  desc: 'Dashed buildable envelope & dimension chains',
                 },
                 {
                   key: 'dimensions',

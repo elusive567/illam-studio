@@ -1,15 +1,20 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Compass, HardHat, Palette } from 'lucide-react';
 import TopBar from './components/TopBar';
 import LeftPalette from './components/LeftPalette';
 import FloorPlan2D from './components/FloorPlan2D';
 import HousePreview3D from './components/HousePreview3D';
 import RightInspector from './components/RightInspector';
+import BuildGuide from './components/BuildGuide';
+import InteriorsCatalog from './components/InteriorsCatalog';
 import ArchitectBriefModal from './components/ArchitectBriefModal';
 import { getTemplatePlan } from './data/templates';
 import { ROOM_TYPE_MAP } from './data/catalog';
-import { clamp, snapTo, uid } from './utils/units';
+import { HOUSE_LAYERS, FIVE_YEAR_ROADMAP } from './data/curriculum';
+import { clamp, normalizePlan, snapTo, uid } from './utils/units';
 
 const STORAGE_KEY = 'illam_studio_plan_v1';
+const CHECKLIST_STORAGE_KEY = 'illam_studio_checklist_v1';
 const MAX_HISTORY = 30;
 
 function loadInitialPlan() {
@@ -17,7 +22,7 @@ function loadInitialPlan() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed?.plot && Array.isArray(parsed?.rooms)) return parsed;
+      if (parsed?.plot && Array.isArray(parsed?.rooms)) return normalizePlan(parsed);
     }
   } catch {
     // Ignore storage parse failures
@@ -25,8 +30,23 @@ function loadInitialPlan() {
   return getTemplatePlan('tn_30x40_duplex');
 }
 
+function loadInitialChecklist() {
+  try {
+    const raw = localStorage.getItem(CHECKLIST_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch {
+    // Ignore storage parse failures
+  }
+  return {};
+}
+
 export default function App() {
+  const [section, setSection] = useState('studio'); // 'studio' | 'guide' | 'interiors'
   const [plan, setPlan] = useState(loadInitialPlan);
+  const [checkedItems, setCheckedItems] = useState(loadInitialChecklist);
   const [templateId, setTemplateId] = useState('tn_30x40_duplex');
   const [activeFloor, setActiveFloor] = useState(0);
   const [selectedRoomId, setSelectedRoomId] = useState(null);
@@ -35,6 +55,8 @@ export default function App() {
   const [costTier, setCostTier] = useState('standard');
   const [gridSnap, setGridSnap] = useState(0.5);
   const [overlays, setOverlays] = useState({
+    gfGhost: true,
+    columns: false,
     vastu: false,
     sunPath: false,
     setbacks: true,
@@ -45,7 +67,6 @@ export default function App() {
   const [snapshotUrl, setSnapshotUrl] = useState(null);
   const [toast, setToast] = useState(null);
 
-  // Undo / Redo stacks
   const [past, setPast] = useState([]);
   const [future, setFuture] = useState([]);
   const planRef = useRef(plan);
@@ -58,7 +79,7 @@ export default function App() {
     setTimeout(() => setToast(null), 2400);
   }, []);
 
-  // Auto-save to localStorage
+  // Auto-save plan & checklist to localStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(plan));
@@ -66,6 +87,14 @@ export default function App() {
       // Ignore quota errors
     }
   }, [plan]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(checkedItems));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [checkedItems]);
 
   const commitHistory = useCallback(() => {
     const snap = JSON.parse(JSON.stringify(planRef.current));
@@ -101,7 +130,6 @@ export default function App() {
     });
   }, []);
 
-  // Keyboard shortcuts for Undo / Redo / Delete
   useEffect(() => {
     const onKeyDown = (e) => {
       const tag = document.activeElement?.tagName;
@@ -130,6 +158,7 @@ export default function App() {
     setActiveFloor(0);
     setSelectedRoomId(null);
     setSnapshotUrl(null);
+    setSection('studio');
     showToast('Loaded template');
   };
 
@@ -273,8 +302,57 @@ export default function App() {
     }));
   };
 
+  const handleRotateFurniture = (roomId, fuId) => {
+    updatePlan((curr) => ({
+      ...curr,
+      rooms: curr.rooms.map((r) => {
+        if (r.id !== roomId) return r;
+        return {
+          ...r,
+          furniture: (r.furniture || []).map((f) => {
+            if (f.id !== fuId) return f;
+            const nw = Math.min(f.d, Math.max(1.5, r.w - 0.3));
+            const nd = Math.min(f.w, Math.max(1.5, r.d - 0.3));
+            return {
+              ...f,
+              w: nw,
+              d: nd,
+              x: clamp(f.x, 0.1, Math.max(0.1, r.w - nw - 0.1)),
+              y: clamp(f.y, 0.1, Math.max(0.1, r.d - nd - 0.1)),
+            };
+          }),
+        };
+      }),
+    }));
+    showToast('Rotated furniture 90°');
+  };
+
   const handleToggleOverlay = (key) => {
     setOverlays((curr) => ({ ...curr, [key]: !curr[key] }));
+  };
+
+  const handleToggleChecklist = (id) => {
+    setCheckedItems((curr) => ({ ...curr, [id]: !curr[id] }));
+  };
+
+  const handleToggleSpec = (specId) => {
+    updatePlan((curr) => {
+      const list = curr.specShortlist || [];
+      const exists = list.includes(specId);
+      const next = exists ? list.filter((id) => id !== specId) : [...list, specId];
+      showToast(exists ? 'Removed from Architect Brief' : 'Pinned to Architect Brief');
+      return { ...curr, specShortlist: next };
+    });
+  };
+
+  const handleApplyFloorFinish = (roomId, finishId) => {
+    const target = plan.rooms.find((r) => r.id === roomId);
+    if (!target) return;
+    handleUpdateRoom(roomId, { finish: finishId });
+    setActiveFloor(target.floor);
+    setSelectedRoomId(roomId);
+    setSection('studio');
+    showToast(`Applied flooring to ${target.label}`);
   };
 
   const handleExportJson = () => {
@@ -295,7 +373,7 @@ export default function App() {
         throw new Error('Invalid plan schema');
       }
       commitHistory();
-      setPlan(parsed);
+      setPlan(normalizePlan(parsed));
       setActiveFloor(0);
       setSelectedRoomId(null);
       showToast('Backup JSON loaded');
@@ -314,6 +392,11 @@ export default function App() {
   };
 
   const selectedRoom = plan.rooms.find((r) => r.id === selectedRoomId) || null;
+  const totalChecks =
+    HOUSE_LAYERS.reduce((sum, l) => sum + l.checklist.length, 0) +
+    FIVE_YEAR_ROADMAP.reduce((sum, y) => sum + y.milestones.length, 0);
+  const doneChecks = Object.values(checkedItems).filter(Boolean).length;
+  const pinnedCount = (plan.specShortlist || []).length;
 
   return (
     <div className="studio-shell">
@@ -323,7 +406,10 @@ export default function App() {
         unitSystem={unitSystem}
         onUnitSystemChange={setUnitSystem}
         viewMode={viewMode}
-        onViewModeChange={setViewMode}
+        onViewModeChange={(m) => {
+          setViewMode(m);
+          setSection('studio');
+        }}
         templateId={templateId}
         onSelectTemplate={handleSelectTemplate}
         canUndo={past.length > 0}
@@ -336,71 +422,124 @@ export default function App() {
         onOpenBrief={() => setBriefOpen(true)}
       />
 
-      <main className="studio-body">
-        <LeftPalette
-          plan={plan}
-          activeFloor={activeFloor}
-          onActiveFloorChange={(f) => {
-            setActiveFloor(f);
-            setSelectedRoomId(null);
-          }}
-          onUpdatePlot={handleUpdatePlot}
-          onAddRoom={handleAddRoom}
-          selectedRoom={selectedRoom}
-          onAddOpening={handleAddOpening}
-          onAddFurniture={handleAddFurniture}
-          overlays={overlays}
-          onToggleOverlay={handleToggleOverlay}
-          gridSnap={gridSnap}
-          onGridSnapChange={setGridSnap}
-          unitSystem={unitSystem}
-        />
+      {/* Clean Studio Section Sub-Navigation */}
+      <nav className="subnav" aria-label="Studio phases">
+        <button
+          id="nav-studio"
+          type="button"
+          className={`subnav-tab ${section === 'studio' ? 'active' : ''}`}
+          onClick={() => setSection('studio')}
+        >
+          <Compass size={14} />
+          <span>1. 2D / 3D Architecture Studio</span>
+        </button>
+        <button
+          id="nav-guide"
+          type="button"
+          className={`subnav-tab ${section === 'guide' ? 'active' : ''}`}
+          onClick={() => setSection('guide')}
+        >
+          <HardHat size={14} />
+          <span>2. Build From Scratch (TN Guide)</span>
+          <span className="subnav-badge">{doneChecks}/{totalChecks}</span>
+        </button>
+        <button
+          id="nav-interiors"
+          type="button"
+          className={`subnav-tab ${section === 'interiors' ? 'active' : ''}`}
+          onClick={() => setSection('interiors')}
+        >
+          <Palette size={14} />
+          <span>3. Indian Interiors &amp; Materials</span>
+          <span className="subnav-badge">{pinnedCount} pinned</span>
+        </button>
+      </nav>
 
-        <div className={`viewport-area mode-${viewMode}`}>
-          {viewMode !== '3d' && (
-            <FloorPlan2D
-              plan={plan}
-              activeFloor={activeFloor}
-              onActiveFloorChange={(f) => {
-                setActiveFloor(f);
-                setSelectedRoomId(null);
-              }}
-              selectedRoomId={selectedRoomId}
-              onSelectRoom={setSelectedRoomId}
-              onUpdateRoom={handleUpdateRoom}
-              onCommitHistory={commitHistory}
-              overlays={overlays}
-              gridSnap={gridSnap}
-              unitSystem={unitSystem}
-            />
-          )}
-          {viewMode !== '2d' && (
-            <HousePreview3D
-              plan={plan}
-              onUpdatePlot={handleUpdatePlot}
-              onCaptureSnapshot={(url) => {
-                setSnapshotUrl(url);
-                showToast('3D snapshot attached to brief');
-              }}
-              selectedRoomId={selectedRoomId}
-            />
-          )}
-        </div>
+      {section === 'studio' && (
+        <main className="studio-body">
+          <LeftPalette
+            plan={plan}
+            activeFloor={activeFloor}
+            onActiveFloorChange={(f) => {
+              setActiveFloor(f);
+              setSelectedRoomId(null);
+            }}
+            onUpdatePlot={handleUpdatePlot}
+            onAddRoom={handleAddRoom}
+            selectedRoom={selectedRoom}
+            onAddOpening={handleAddOpening}
+            onAddFurniture={handleAddFurniture}
+            overlays={overlays}
+            onToggleOverlay={handleToggleOverlay}
+            gridSnap={gridSnap}
+            onGridSnapChange={setGridSnap}
+            unitSystem={unitSystem}
+          />
 
-        <RightInspector
-          plan={plan}
-          selectedRoom={selectedRoom}
-          onClearSelection={() => setSelectedRoomId(null)}
-          onUpdateRoom={handleUpdateRoom}
-          onDeleteRoom={handleDeleteRoom}
-          onDuplicateRoom={handleDuplicateRoom}
-          onRemoveOpening={handleRemoveOpening}
-          onRemoveFurniture={handleRemoveFurniture}
-          unitSystem={unitSystem}
-          costTier={costTier}
-          onCostTierChange={setCostTier}
-        />
-      </main>
+          <div className={`viewport-area mode-${viewMode}`}>
+            {viewMode !== '3d' && (
+              <FloorPlan2D
+                plan={plan}
+                activeFloor={activeFloor}
+                onActiveFloorChange={(f) => {
+                  setActiveFloor(f);
+                  setSelectedRoomId(null);
+                }}
+                selectedRoomId={selectedRoomId}
+                onSelectRoom={setSelectedRoomId}
+                onUpdateRoom={handleUpdateRoom}
+                onCommitHistory={commitHistory}
+                overlays={overlays}
+                gridSnap={gridSnap}
+                unitSystem={unitSystem}
+              />
+            )}
+            {viewMode !== '2d' && (
+              <HousePreview3D
+                plan={plan}
+                onUpdatePlot={handleUpdatePlot}
+                onCaptureSnapshot={(url) => {
+                  setSnapshotUrl(url);
+                  showToast('3D snapshot attached to brief');
+                }}
+                selectedRoomId={selectedRoomId}
+              />
+            )}
+          </div>
+
+          <RightInspector
+            plan={plan}
+            selectedRoom={selectedRoom}
+            onClearSelection={() => setSelectedRoomId(null)}
+            onUpdateRoom={handleUpdateRoom}
+            onDeleteRoom={handleDeleteRoom}
+            onDuplicateRoom={handleDuplicateRoom}
+            onRemoveOpening={handleRemoveOpening}
+            onRemoveFurniture={handleRemoveFurniture}
+            onRotateFurniture={handleRotateFurniture}
+            unitSystem={unitSystem}
+            costTier={costTier}
+            onCostTierChange={setCostTier}
+          />
+        </main>
+      )}
+
+      {section === 'guide' && (
+        <main className="page-scroll">
+          <BuildGuide checkedItems={checkedItems} onToggleCheck={handleToggleChecklist} />
+        </main>
+      )}
+
+      {section === 'interiors' && (
+        <main className="page-scroll">
+          <InteriorsCatalog
+            plan={plan}
+            specShortlist={plan.specShortlist || []}
+            onToggleSpec={handleToggleSpec}
+            onApplyFloorFinish={handleApplyFloorFinish}
+          />
+        </main>
+      )}
 
       {briefOpen && (
         <ArchitectBriefModal

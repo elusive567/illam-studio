@@ -2,7 +2,11 @@ import React from 'react';
 import { Printer, X, Download } from 'lucide-react';
 import { FloorPlanDrawing } from './FloorPlan2D';
 import { FLOOR_FINISH_MAP, WALL_FINISH_MAP, ROOF_STYLES } from '../data/catalog';
+import { INTERIOR_ITEM_MAP } from '../data/interiors';
 import {
+  SOIL_TYPES,
+  PLOT_SHAPES,
+  NEIGHBOR_OPTIONS,
   calculatePlanMetrics,
   evaluateDesignChecks,
   formatArea,
@@ -26,8 +30,13 @@ export default function ArchitectBriefModal({
   const metrics = calculatePlanMetrics(plan, costTier);
   const checks = evaluateDesignChecks(plan);
   const { width, depth, roadFacing, setbacks, floors, ceilingHeightFt, outerWallIn } = plan.plot;
+  const siteBrief = plan.plot.siteBrief || {};
   const roofLabel = ROOF_STYLES.find((r) => r.id === plan.plot.roofStyle)?.label || 'Flat Cool-Roof';
   const wallLabel = WALL_FINISH_MAP[plan.plot.wallFinish]?.label || 'Chunam / Warm White';
+  const soilLabel = SOIL_TYPES.find((s) => s.id === siteBrief.soilType)?.label || 'Red Earth';
+  const shapeLabel = PLOT_SHAPES.find((s) => s.id === siteBrief.plotShape)?.label || 'Rectangular (90°)';
+  const neighborLabel = (id) => NEIGHBOR_OPTIONS.find((n) => n.id === id)?.label || 'Open';
+  const pinnedSpecs = (plan.specShortlist || []).map((id) => INTERIOR_ITEM_MAP[id]).filter(Boolean);
 
   const [today] = React.useState(() =>
     new Date().toLocaleDateString('en-IN', {
@@ -37,7 +46,7 @@ export default function ArchitectBriefModal({
     })
   );
 
-  const vbW = width * PX_PER_FT + PAD * 2 + 28;
+  const vbW = width * PX_PER_FT + PAD * 2 + 64;
   const vbH = depth * PX_PER_FT + PAD * 2 + 30;
 
   return (
@@ -66,7 +75,10 @@ export default function ArchitectBriefModal({
             </div>
             <div className="brief-meta-right">
               <div>Date: {today}</div>
-              <div>Road Facing: {roadFacing === 'N' ? 'North' : roadFacing === 'E' ? 'East' : roadFacing === 'S' ? 'South' : 'West'}</div>
+              <div>
+                Facing: {roadFacing === 'N' ? 'North' : roadFacing === 'E' ? 'East' : roadFacing === 'S' ? 'South' : 'West'} ·{' '}
+                {formatLengthShort(plan.plot.roadWidthFt || 30, unitSystem)} Road
+              </div>
               <div>Style: {roofLabel}</div>
             </div>
           </div>
@@ -82,10 +94,10 @@ export default function ArchitectBriefModal({
               </div>
             </div>
             <div className="brief-stat">
-              <div className="brief-stat-label">Built-Up &amp; FSI</div>
+              <div className="brief-stat-label">Built-Up (+14% Walls)</div>
               <div className="brief-stat-value">{formatArea(metrics.totalBuiltUp, unitSystem)}</div>
               <div className="brief-stat-note">
-                FSI {metrics.fsi.toFixed(2)} · Carpet ~{formatArea(metrics.carpetArea, unitSystem)}
+                Carpet {formatArea(metrics.carpetArea, unitSystem)} · FSI {metrics.fsi.toFixed(2)}
               </div>
             </div>
             <div className="brief-stat">
@@ -94,19 +106,73 @@ export default function ArchitectBriefModal({
                 {floors === 1 ? 'G' : floors === 2 ? 'G+1' : 'G+2'} · {outerWallIn}&quot; Wall
               </div>
               <div className="brief-stat-note">
-                Front {formatLengthShort(setbacks.front, unitSystem)} · Rear {formatLengthShort(setbacks.rear, unitSystem)} · L {formatLengthShort(setbacks.left, unitSystem)} · R {formatLengthShort(setbacks.right, unitSystem)} · Ceiling {formatLengthShort(ceilingHeightFt, unitSystem)}
+                Front {formatLengthShort(setbacks.front, unitSystem)} · Rear {formatLengthShort(setbacks.rear, unitSystem)} · L {formatLengthShort(setbacks.left, unitSystem)} · R {formatLengthShort(setbacks.right, unitSystem)} · Plinth {formatLengthShort(plan.plot.plinthHeightFt || 2.5, unitSystem)}
               </div>
             </div>
             <div className="brief-stat">
-              <div className="brief-stat-label">Est. Budget ({metrics.tier.label})</div>
-              <div className="brief-stat-value">{formatINR(metrics.estimatedCost)}</div>
+              <div className="brief-stat-label">All-In Turnkey ({metrics.tier.label})</div>
+              <div className="brief-stat-value">{formatINR(metrics.allInCost)}</div>
               <div className="brief-stat-note">
+                Build {formatINR(metrics.estimatedCost)} @{' '}
                 {unitSystem === 'metric'
-                  ? `Indicative @ ₹${Math.round(metrics.tier.ratePerSqft * 10.7639).toLocaleString('en-IN')}/sq.m`
-                  : `Indicative @ ₹${metrics.tier.ratePerSqft.toLocaleString('en-IN')}/sq.ft`}{' '}
-                (excl. land &amp; govt. fees)
+                  ? `₹${Math.round(metrics.tier.ratePerSqft * 10.7639).toLocaleString('en-IN')}/sq.m`
+                  : `₹${metrics.tier.ratePerSqft.toLocaleString('en-IN')}/sq.ft`}{' '}
+                + 15% Site/EB/Fees
               </div>
             </div>
+          </div>
+
+          {/* Site, Soil, Neighbors & 20-Year Family Program */}
+          <div className="brief-section">
+            <h3>Site Context &amp; 20-Year Family Program</h3>
+            <table className="brief-table">
+              <tbody>
+                <tr>
+                  <th style={{ width: '22%' }}>Soil Type</th>
+                  <td>{soilLabel}</td>
+                  <th style={{ width: '22%' }}>Plot Shape (FMB)</th>
+                  <td>{shapeLabel}</td>
+                </tr>
+                <tr>
+                  <th>Approach Road &amp; Plinth</th>
+                  <td>
+                    {formatLengthShort(plan.plot.roadWidthFt || 30, unitSystem)} road · Plinth{' '}
+                    {formatLengthShort(plan.plot.plinthHeightFt || 2.5, unitSystem)} above crown
+                  </td>
+                  <th>Floor-to-Floor / Stairs</th>
+                  <td>
+                    {formatLengthShort(metrics.floorToFloorFt, unitSystem)} (Ceiling {formatLengthShort(ceilingHeightFt, unitSystem)}) · ~{metrics.requiredRisers} risers/floor
+                  </td>
+                </tr>
+                <tr>
+                  <th>Neighboring Plots</th>
+                  <td>
+                    Left: {neighborLabel(siteBrief.neighborLeft)} · Rear: {neighborLabel(siteBrief.neighborRear)} · Right:{' '}
+                    {neighborLabel(siteBrief.neighborRight)}
+                  </td>
+                  <th>Future Expansion</th>
+                  <td>
+                    Size columns for{' '}
+                    <strong>
+                      {siteBrief.futureExpansion === 'g_plus_2'
+                        ? 'G+2'
+                        : siteBrief.futureExpansion === 'g_plus_1'
+                        ? 'G+1'
+                        : 'G only'}
+                    </strong>{' '}
+                    · {siteBrief.occupants ?? 4} occupants
+                  </td>
+                </tr>
+                <tr>
+                  <th>Key Priorities</th>
+                  <td colSpan={3}>
+                    {siteBrief.elderFriendlyGF ? '✓ Elder-friendly GF bedroom & bath · ' : ''}
+                    {siteBrief.solarReady ? '✓ Solar-ready roof conduits · ' : ''}
+                    {siteBrief.evCharger ? '✓ 32A EV charger point in porch' : 'Standard electrical'}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
           {/* 3D Massing Snapshot */}
@@ -139,7 +205,7 @@ export default function ArchitectBriefModal({
                   <h4>
                     <span>{getFloorLabel(idx)}</span>
                     <span className="mono" style={{ color: 'var(--ink-secondary)' }}>
-                      {formatArea(metrics.perFloor[idx] || 0, unitSystem)}
+                      {formatArea(metrics.perFloor[idx] || 0, unitSystem)} built-up
                     </span>
                   </h4>
                   <svg
@@ -150,7 +216,7 @@ export default function ArchitectBriefModal({
                       plan={plan}
                       floor={idx}
                       unitSystem={unitSystem}
-                      overlays={{ setbacks: true, dimensions: true, furniture: true, vastu: false, sunPath: false }}
+                      overlays={{ setbacks: true, dimensions: true, furniture: true, vastu: false, sunPath: false, gfGhost: idx > 0, columns: false }}
                     />
                   </svg>
                 </div>
@@ -170,7 +236,7 @@ export default function ArchitectBriefModal({
                   <th>Floor</th>
                   <th>Room</th>
                   <th>Dimensions</th>
-                  <th>Area</th>
+                  <th>Carpet Area</th>
                   <th>Preferred Flooring</th>
                   <th>Client Notes</th>
                 </tr>
@@ -204,9 +270,36 @@ export default function ArchitectBriefModal({
             </table>
           </div>
 
-          {/* Vastu & Climate Notes */}
+          {/* Pinned Indian Interior Specifications */}
+          {pinnedSpecs.length > 0 && (
+            <div className="brief-section">
+              <h3>Shortlisted Indian Market Interior Specifications ({pinnedSpecs.length})</h3>
+              <table className="brief-table">
+                <thead>
+                  <tr>
+                    <th>Material / Spec</th>
+                    <th>Market Range</th>
+                    <th>Humidity / Termite</th>
+                    <th>Best Used In</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pinnedSpecs.map((spec) => (
+                    <tr key={spec.id}>
+                      <td><strong>{spec.name}</strong></td>
+                      <td className="mono">{spec.priceRange}</td>
+                      <td>{spec.humidity} · {spec.termite}</td>
+                      <td>{spec.bestFor}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Vastu, Climate & Technical Notes */}
           <div className="brief-section">
-            <h3>Vastu &amp; South India Climate Priorities</h3>
+            <h3>Architect, Vastu &amp; South India Climate Checks</h3>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.7 }}>
               {checks.map((c, idx) => (
                 <li key={idx}>
@@ -215,7 +308,7 @@ export default function ArchitectBriefModal({
               ))}
             </ul>
             <p style={{ fontSize: 10.5, color: 'var(--ink-muted)', marginTop: 14 }}>
-              Note: This conceptual layout expresses the homeowner&apos;s functional vision. Final structural sizing,
+              Note: This conceptual dossier expresses the homeowner&apos;s functional vision. Final structural sizing,
               soil foundation design, and statutory CMDA / DTCP / Panchayat approval drawings must be prepared and
               stamped by a licensed Tamil Nadu architect and structural engineer.
             </p>
