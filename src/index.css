@@ -4,12 +4,12 @@
    ========================================================= */
 
 :root {
-  /* Core Palette — Warm Alabaster, Limestone, Teak, Terracotta, Palm & Brass */
-  --bg-canvas: #f7f4ef;
+  /* Core Palette — Porcelain Slate-Mist, White, Terracotta, Palm & Brass */
+  --bg-canvas: #f2f5f8;
   --bg-surface: #ffffff;
-  --bg-surface-warm: #fbf9f5;
-  --bg-subtle: #efeae1;
-  --bg-subtle-hover: #e6dfd3;
+  --bg-surface-warm: #f8fafc;
+  --bg-subtle: #eaf0f5;
+  --bg-subtle-hover: #dfe7ef;
 
   --ink-primary: #1e2420;
   --ink-secondary: #535c56;
@@ -23,8 +23,8 @@
   --accent-brass: #b88635;
   --accent-brass-soft: #f5eddb;
 
-  --border-hairline: #e4ddd0;
-  --border-strong: #cfc6b5;
+  --border-hairline: #dde3ea;
+  --border-strong: #c4cdd7;
   --border-focus: #b85032;
 
   /* Status */
@@ -116,10 +116,7 @@ button {
   flex-direction: column;
   width: 100%;
   height: 100vh;
-  background:
-    radial-gradient(circle at 12% 8%, rgba(212, 136, 98, 0.11) 0%, transparent 42%),
-    radial-gradient(circle at 88% 85%, rgba(62, 118, 92, 0.09) 0%, transparent 45%),
-    linear-gradient(180deg, #faf8f4 0%, #f4efe6 100%);
+  background: linear-gradient(180deg, #f6f8fa 0%, #edf1f6 100%);
 }
 
 /* Top Bar */
@@ -822,11 +819,9 @@ button {
   position: relative;
   flex: 1;
   min-height: 0;
-  background-color: #faf8f4;
-  background-image:
-    radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.65) 0%, rgba(242, 236, 225, 0.45) 100%),
-    radial-gradient(rgba(138, 124, 102, 0.24) 1px, transparent 1px);
-  background-size: 100% 100%, 22px 22px;
+  background-color: #f8fafc;
+  background-image: radial-gradient(rgba(100, 116, 139, 0.24) 1px, transparent 1px);
+  background-size: 22px 22px;
   overflow: hidden;
   user-select: none;
   touch-action: none;
@@ -1099,8 +1094,8 @@ button {
 }
 
 .cost-box {
-  background: linear-gradient(180deg, #faf6ee 0%, #f4ecdd 100%);
-  border: 1px solid #e2d4b8;
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  border: 1px solid #d5dde6;
   border-radius: var(--radius-md);
   padding: 10px;
   display: flex;
@@ -1824,8 +1819,8 @@ button {
   gap: 8px;
   padding: 9px 10px;
   border-radius: var(--radius-sm);
-  background: linear-gradient(180deg, #faf6ee 0%, #f4ecdd 100%);
-  border: 1px solid #e2d4b8;
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  border: 1px solid #d5dde6;
 }
 
 .wiz-cost-split > div {
@@ -2252,10 +2247,7 @@ button {
 .page-scroll {
   flex: 1;
   overflow-y: auto;
-  background:
-    radial-gradient(circle at 10% 8%, rgba(212, 136, 98, 0.11) 0%, transparent 42%),
-    radial-gradient(circle at 90% 82%, rgba(62, 118, 92, 0.09) 0%, transparent 45%),
-    linear-gradient(180deg, #faf8f4 0%, #f4efe6 100%);
+  background: linear-gradient(180deg, #f6f8fa 0%, #edf1f6 100%);
 }
 
 .guide-page {
@@ -2273,7 +2265,7 @@ button {
   justify-content: space-between;
   gap: 20px;
   padding: 22px 24px;
-  background: linear-gradient(135deg, #ffffff 0%, #fcf9f3 60%, #f5eee4 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
@@ -2870,8 +2862,9 @@ button {
 }
 
 .route-card.recommended {
-  background: linear-gradient(180deg, #fffaf4 0%, #f8efe4 100%);
-  border-color: rgba(184, 80, 50, 0.45);
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  border-color: #cbd5e1;
+  border-top: 3px solid var(--accent-terracotta);
 }
 
 .route-card-top h3 {
