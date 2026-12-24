@@ -2892,6 +2892,119 @@ button {
 }
 
 /* =========================================================
+   Overlap Action Bar & Canvas Delete Button
+   ========================================================= */
+.hud-btn-danger {
+  color: #a83226;
+  border-color: rgba(168, 50, 38, 0.35);
+  background: rgba(168, 50, 38, 0.08);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hud-btn-danger:hover {
+  background: #a83226;
+  border-color: #a83226;
+  color: #fff;
+}
+
+.overlap-action-bar {
+  background: #fdf2f0;
+  border-bottom: 1px solid rgba(168, 50, 38, 0.25);
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.overlap-action-summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #a83226;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.overlap-action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 92px;
+  overflow-y: auto;
+}
+
+.overlap-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--ink-primary);
+}
+
+.overlap-pair-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.overlap-row-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.overlap-btn {
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid rgba(30, 36, 32, 0.18);
+  background: #fff;
+  color: var(--ink-primary);
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.overlap-btn:hover {
+  border-color: var(--ink-secondary);
+  background: var(--bg-surface-warm);
+}
+
+.overlap-btn-danger {
+  background: #a83226;
+  border-color: #a83226;
+  color: #fff;
+}
+
+.overlap-btn-danger:hover {
+  background: #8c261c;
+  border-color: #8c261c;
+  color: #fff;
+}
+
+.overlap-btn-danger-ghost {
+  color: #a83226;
+  border-color: rgba(168, 50, 38, 0.35);
+  background: rgba(168, 50, 38, 0.06);
+}
+
+.overlap-btn-danger-ghost:hover {
+  background: #a83226;
+  border-color: #a83226;
+  color: #fff;
+}
+
+/* =========================================================
    Print Styles — Architect Vision Brief
    ========================================================= */
 @media print {

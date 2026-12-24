@@ -59,15 +59,28 @@ export default function RightInspector({
           <div className="panel-section">
             <div className="section-label">
               <span>Selected Room · {getFloorShortLabel(selectedRoom.floor)}</span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-icon"
-                style={{ height: 22, minWidth: 22, padding: 2 }}
-                onClick={onClearSelection}
-                title="Close room inspector"
-              >
-                <X size={13} />
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <button
+                  id="inspector-delete-room-top"
+                  type="button"
+                  className="btn btn-danger btn-xs"
+                  style={{ height: 22, padding: '0 7px', fontSize: 10.5 }}
+                  onClick={() => onDeleteRoom(selectedRoom.id)}
+                  title="Delete room (Del / Backspace)"
+                >
+                  <Trash2 size={11} />
+                  <span>Delete</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-icon"
+                  style={{ height: 22, minWidth: 22, padding: 2 }}
+                  onClick={onClearSelection}
+                  title="Close room inspector"
+                >
+                  <X size={13} />
+                </button>
+              </div>
             </div>
 
             {/* Room-by-Room Visual Preview Card */}

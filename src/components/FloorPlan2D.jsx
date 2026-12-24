@@ -1,5 +1,5 @@
-import React, { useRef, useState, useCallback, useEffect } from 'react';
-import { ZoomIn, ZoomOut, Maximize2, Compass } from 'lucide-react';
+import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react';
+import { ZoomIn, ZoomOut, Maximize2, Compass, Trash2, AlertTriangle } from 'lucide-react';
 import { ROOM_TYPE_MAP, FURNITURE_MAP } from '../data/catalog';
 import { computeRoomMepPoints, MEP_COLOR_MAP, MEP_LEGEND } from '../utils/mepLayout';
 import {
@@ -15,6 +15,32 @@ import {
 
 const PX_PER_FT = 14;
 const PAD = 72;
+
+function findFloorOverlaps(floorRooms) {
+  const overlaps = [];
+  for (let i = 0; i < floorRooms.length; i++) {
+    for (let j = i + 1; j < floorRooms.length; j++) {
+      const a = floorRooms[i];
+      const b = floorRooms[j];
+      const ox1 = Math.max(a.x, b.x);
+      const oy1 = Math.max(a.y, b.y);
+      const ox2 = Math.min(a.x + a.w, b.x + b.w);
+      const oy2 = Math.min(a.y + a.d, b.y + b.d);
+      if (ox2 - ox1 > 0.25 && oy2 - oy1 > 0.25) {
+        overlaps.push({
+          id: `${a.id}_${b.id}`,
+          roomA: a,
+          roomB: b,
+          x: ox1,
+          y: oy1,
+          w: ox2 - ox1,
+          d: oy2 - oy1,
+        });
+      }
+    }
+  }
+  return overlaps;
+}
 
 function renderRoomOpenings(room, px, wallStrokePx) {
   const openings = room.openings || [];
@@ -359,8 +385,11 @@ export function FloorPlanDrawing({
         </g>
       )}
 
-      {/* Rooms */}
-      {rooms.map((room) => {
+      {/* Rooms (render selected room last so it stays on top of overlapping rooms) */}
+      {(interactive && selectedRoomId
+        ? [...rooms].sort((a, b) => (a.id === selectedRoomId ? 1 : b.id === selectedRoomId ? -1 : 0))
+        : rooms
+      ).map((room) => {
         const meta = ROOM_TYPE_MAP[room.type] || { fill: '#f0ebe1' };
         const rx = room.x * PX_PER_FT;
         const ry = room.y * PX_PER_FT;
@@ -676,55 +705,39 @@ export function FloorPlanDrawing({
       )}
 
       {/* Live 2D Overlap Detection Warnings */}
-      {(() => {
-        const overlaps = [];
-        for (let i = 0; i < rooms.length; i++) {
-          for (let j = i + 1; j < rooms.length; j++) {
-            const a = rooms[i];
-            const b = rooms[j];
-            const ox1 = Math.max(a.x, b.x);
-            const oy1 = Math.max(a.y, b.y);
-            const ox2 = Math.min(a.x + a.w, b.x + b.w);
-            const oy2 = Math.min(a.y + a.d, b.y + b.d);
-            if (ox2 - ox1 > 0.25 && oy2 - oy1 > 0.25) {
-              overlaps.push({ id: `${a.id}_${b.id}`, x: ox1, y: oy1, w: ox2 - ox1, d: oy2 - oy1 });
-            }
-          }
-        }
-        return overlaps.map((ov) => (
-          <g key={ov.id} pointerEvents="none">
-            <rect
-              x={ov.x * PX_PER_FT}
-              y={ov.y * PX_PER_FT}
-              width={ov.w * PX_PER_FT}
-              height={ov.d * PX_PER_FT}
-              fill="rgba(196, 48, 43, 0.2)"
-              stroke="#a83226"
-              strokeWidth={1.8}
-              strokeDasharray="4 2"
-            />
-            <rect
-              x={(ov.x + ov.w / 2) * PX_PER_FT - 26}
-              y={(ov.y + ov.d / 2) * PX_PER_FT - 7}
-              width={52}
-              height={14}
-              rx={3}
-              fill="#a83226"
-            />
-            <text
-              x={(ov.x + ov.w / 2) * PX_PER_FT}
-              y={(ov.y + ov.d / 2) * PX_PER_FT + 3}
-              textAnchor="middle"
-              fontSize="7.5"
-              fontWeight="700"
-              fill="#fff"
-              fontFamily="JetBrains Mono, monospace"
-            >
-              OVERLAP
-            </text>
-          </g>
-        ));
-      })()}
+      {findFloorOverlaps(rooms).map((ov) => (
+        <g key={ov.id} pointerEvents="none">
+          <rect
+            x={ov.x * PX_PER_FT}
+            y={ov.y * PX_PER_FT}
+            width={ov.w * PX_PER_FT}
+            height={ov.d * PX_PER_FT}
+            fill="rgba(196, 48, 43, 0.2)"
+            stroke="#a83226"
+            strokeWidth={1.8}
+            strokeDasharray="4 2"
+          />
+          <rect
+            x={(ov.x + ov.w / 2) * PX_PER_FT - 26}
+            y={(ov.y + ov.d / 2) * PX_PER_FT - 7}
+            width={52}
+            height={14}
+            rx={3}
+            fill="#a83226"
+          />
+          <text
+            x={(ov.x + ov.w / 2) * PX_PER_FT}
+            y={(ov.y + ov.d / 2) * PX_PER_FT + 3}
+            textAnchor="middle"
+            fontSize="7.5"
+            fontWeight="700"
+            fill="#fff"
+            fontFamily="JetBrains Mono, monospace"
+          >
+            OVERLAP
+          </text>
+        </g>
+      ))}
 
       {/* RCC Structural Column Grid (9" x 12" suggestions) */}
       {overlays.columns && columns.length > 0 && (
@@ -800,6 +813,7 @@ export default function FloorPlan2D({
   selectedRoomId,
   onSelectRoom,
   onUpdateRoom,
+  onDeleteRoom,
   onCommitHistory,
   overlays,
   gridSnap,
@@ -809,6 +823,13 @@ export default function FloorPlan2D({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const interactionRef = useRef(null);
+
+  const activeFloorRooms = useMemo(
+    () => plan.rooms.filter((r) => r.floor === activeFloor),
+    [plan.rooms, activeFloor]
+  );
+  const overlaps = useMemo(() => findFloorOverlaps(activeFloorRooms), [activeFloorRooms]);
+  const selectedOnFloor = activeFloorRooms.find((r) => r.id === selectedRoomId) || null;
 
   const plotW = plan.plot.width * PX_PER_FT;
   const plotD = plan.plot.depth * PX_PER_FT;
@@ -978,6 +999,18 @@ export default function FloorPlan2D({
           <span className="pane-title">{getFloorLabel(activeFloor)}</span>
         </div>
         <div className="pane-header-right">
+          {selectedOnFloor && onDeleteRoom && (
+            <button
+              id="canvas-delete-room-btn"
+              type="button"
+              className="hud-btn hud-btn-danger"
+              onClick={() => onDeleteRoom(selectedOnFloor.id)}
+              title={`Delete ${selectedOnFloor.label} (Del / Backspace)`}
+            >
+              <Trash2 size={12} />
+              <span>Delete</span>
+            </button>
+          )}
           {Array.from({ length: plan.plot.floors }).map((_, idx) => (
             <button
               key={idx}
@@ -991,6 +1024,62 @@ export default function FloorPlan2D({
           ))}
         </div>
       </div>
+
+      {overlaps.length > 0 && (
+        <div className="overlap-action-bar" id="overlap-action-bar" role="alert">
+          <div className="overlap-action-summary">
+            <AlertTriangle size={13} />
+            <span>
+              {overlaps.length === 1 ? '1 Room Overlap' : `${overlaps.length} Room Overlaps`} on{' '}
+              {getFloorLabel(activeFloor)} — move or delete:
+            </span>
+          </div>
+          <div className="overlap-action-list">
+            {overlaps.map((ov, idx) => (
+              <div className="overlap-action-row" key={ov.id}>
+                <span className="overlap-pair-label">
+                  <strong>{ov.roomA.label}</strong> ↔ <strong>{ov.roomB.label}</strong>
+                </span>
+                <div className="overlap-row-btns">
+                  <button
+                    id={`overlap-select-b-${idx}`}
+                    type="button"
+                    className="overlap-btn"
+                    onClick={() => onSelectRoom?.(ov.roomB.id)}
+                    title={`Select ${ov.roomB.label} to move or resize`}
+                  >
+                    Select {ov.roomB.label}
+                  </button>
+                  {onDeleteRoom && (
+                    <>
+                      <button
+                        id={`overlap-del-b-${idx}`}
+                        type="button"
+                        className="overlap-btn overlap-btn-danger"
+                        onClick={() => onDeleteRoom(ov.roomB.id)}
+                        title={`Delete ${ov.roomB.label}`}
+                      >
+                        <Trash2 size={11} />
+                        <span>Delete {ov.roomB.label}</span>
+                      </button>
+                      <button
+                        id={`overlap-del-a-${idx}`}
+                        type="button"
+                        className="overlap-btn overlap-btn-danger-ghost"
+                        onClick={() => onDeleteRoom(ov.roomA.id)}
+                        title={`Delete ${ov.roomA.label}`}
+                      >
+                        <Trash2 size={11} />
+                        <span>Delete {ov.roomA.label}</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="canvas-2d-wrap" onWheel={handleWheel}>
         <svg

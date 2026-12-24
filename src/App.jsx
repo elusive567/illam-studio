@@ -213,10 +213,23 @@ export default function App() {
     });
   }, []);
 
+  const handleDeleteRoom = useCallback(
+    (roomId) => {
+      updatePlan((curr) => ({
+        ...curr,
+        rooms: curr.rooms.filter((r) => r.id !== roomId),
+      }));
+      setSelectedRoomId((prev) => (prev === roomId ? null : prev));
+      showToast('Room removed');
+    },
+    [updatePlan, showToast]
+  );
+
   useEffect(() => {
     const onKeyDown = (e) => {
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const el = document.activeElement;
+      const tag = el?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) handleRedo();
@@ -224,16 +237,38 @@ export default function App() {
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
         e.preventDefault();
         handleRedo();
+      } else if (
+        (e.key === 'Delete' || e.key === 'Backspace') &&
+        section === 'studio' &&
+        selectedRoomId &&
+        !briefOpen &&
+        !wizardOpen &&
+        !compareOpen &&
+        !guideOpen
+      ) {
+        e.preventDefault();
+        handleDeleteRoom(selectedRoomId);
       } else if (e.key === 'Escape') {
         setSelectedRoomId(null);
         setBriefOpen(false);
         setWizardOpen(false);
         setCompareOpen(false);
+        setGuideOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleUndo, handleRedo]);
+  }, [
+    handleUndo,
+    handleRedo,
+    handleDeleteRoom,
+    section,
+    selectedRoomId,
+    briefOpen,
+    wizardOpen,
+    compareOpen,
+    guideOpen,
+  ]);
 
   const handleSelectTemplate = (id) => {
     commitHistory();
@@ -350,15 +385,6 @@ export default function App() {
     },
     [updatePlan]
   );
-
-  const handleDeleteRoom = (roomId) => {
-    updatePlan((curr) => ({
-      ...curr,
-      rooms: curr.rooms.filter((r) => r.id !== roomId),
-    }));
-    setSelectedRoomId(null);
-    showToast('Room removed');
-  };
 
   const handleDuplicateRoom = (roomId) => {
     const src = plan.rooms.find((r) => r.id === roomId);
@@ -719,6 +745,7 @@ export default function App() {
                 selectedRoomId={selectedRoomId}
                 onSelectRoom={handleSelectRoom}
                 onUpdateRoom={handleUpdateRoom}
+                onDeleteRoom={handleDeleteRoom}
                 onCommitHistory={commitHistory}
                 overlays={overlays}
                 gridSnap={gridSnap}
