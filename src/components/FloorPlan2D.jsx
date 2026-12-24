@@ -656,10 +656,10 @@ export function FloorPlanDrawing({
         </g>
       )}
 
-      {/* Running Setback Dimension Chain (right side readout when setbacks overlay is ON) */}
+      {/* Running Setback Dimension Chain (REAR moved top-left away from compass rose) */}
       {overlays.setbacks && (
         <g pointerEvents="none" fontFamily="JetBrains Mono, monospace" fontSize="8" fill="#8f3f26" fontWeight="600">
-          <text x={setbacks.left * PX_PER_FT / 2} y={plotD + 11} textAnchor="middle">
+          <text x={(setbacks.left * PX_PER_FT) / 2} y={plotD + 11} textAnchor="middle">
             L:{formatLengthShort(setbacks.left, unitSystem)}
           </text>
           <text x={plotW - (setbacks.right * PX_PER_FT) / 2} y={plotD + 11} textAnchor="middle">
@@ -668,11 +668,62 @@ export function FloorPlanDrawing({
           <text x={plotW / 2} y={plotD + 11} textAnchor="middle">
             FRONT: {formatLengthShort(setbacks.front, unitSystem)}
           </text>
-          <text x={plotW + 6} y={Math.max(12, setbacks.rear * PX_PER_FT / 2 + 4)} textAnchor="start">
+          <text x={4} y={Math.max(10, (setbacks.rear * PX_PER_FT) / 2 + 3)} textAnchor="start">
             REAR {formatLengthShort(setbacks.rear, unitSystem)}
           </text>
         </g>
       )}
+
+      {/* Live 2D Overlap Detection Warnings */}
+      {(() => {
+        const overlaps = [];
+        for (let i = 0; i < rooms.length; i++) {
+          for (let j = i + 1; j < rooms.length; j++) {
+            const a = rooms[i];
+            const b = rooms[j];
+            const ox1 = Math.max(a.x, b.x);
+            const oy1 = Math.max(a.y, b.y);
+            const ox2 = Math.min(a.x + a.w, b.x + b.w);
+            const oy2 = Math.min(a.y + a.d, b.y + b.d);
+            if (ox2 - ox1 > 0.25 && oy2 - oy1 > 0.25) {
+              overlaps.push({ id: `${a.id}_${b.id}`, x: ox1, y: oy1, w: ox2 - ox1, d: oy2 - oy1 });
+            }
+          }
+        }
+        return overlaps.map((ov) => (
+          <g key={ov.id} pointerEvents="none">
+            <rect
+              x={ov.x * PX_PER_FT}
+              y={ov.y * PX_PER_FT}
+              width={ov.w * PX_PER_FT}
+              height={ov.d * PX_PER_FT}
+              fill="rgba(196, 48, 43, 0.2)"
+              stroke="#a83226"
+              strokeWidth={1.8}
+              strokeDasharray="4 2"
+            />
+            <rect
+              x={(ov.x + ov.w / 2) * PX_PER_FT - 26}
+              y={(ov.y + ov.d / 2) * PX_PER_FT - 7}
+              width={52}
+              height={14}
+              rx={3}
+              fill="#a83226"
+            />
+            <text
+              x={(ov.x + ov.w / 2) * PX_PER_FT}
+              y={(ov.y + ov.d / 2) * PX_PER_FT + 3}
+              textAnchor="middle"
+              fontSize="7.5"
+              fontWeight="700"
+              fill="#fff"
+              fontFamily="JetBrains Mono, monospace"
+            >
+              OVERLAP
+            </text>
+          </g>
+        ));
+      })()}
 
       {/* RCC Structural Column Grid (9" x 12" suggestions) */}
       {overlays.columns && columns.length > 0 && (
@@ -739,10 +790,10 @@ export default function FloorPlan2D({
   }, []);
 
   const handleStartDrag = (e, room) => {
-    onCommitHistory?.();
     const start = clientToWorldFt(e.clientX, e.clientY);
     interactionRef.current = {
       mode: 'drag',
+      committed: false,
       roomId: room.id,
       startFt: start,
       origin: { x: room.x, y: room.y, w: room.w, d: room.d },
@@ -750,10 +801,10 @@ export default function FloorPlan2D({
   };
 
   const handleStartResize = (e, room, dir) => {
-    onCommitHistory?.();
     const start = clientToWorldFt(e.clientX, e.clientY);
     interactionRef.current = {
       mode: 'resize',
+      committed: false,
       dir,
       roomId: room.id,
       startFt: start,
@@ -762,10 +813,10 @@ export default function FloorPlan2D({
   };
 
   const handleStartDragFurniture = (e, room, fu) => {
-    onCommitHistory?.();
     const start = clientToWorldFt(e.clientX, e.clientY);
     interactionRef.current = {
       mode: 'furniture',
+      committed: false,
       roomId: room.id,
       roomW: room.w,
       roomD: room.d,
@@ -810,6 +861,11 @@ export default function FloorPlan2D({
       const curr = clientToWorldFt(e.clientX, e.clientY);
       const dx = curr.x - state.startFt.x;
       const dy = curr.y - state.startFt.y;
+      if (!state.committed) {
+        if (Math.hypot(dx, dy) < 0.18) return;
+        state.committed = true;
+        onCommitHistory?.();
+      }
       if (state.mode === 'furniture') {
         const fx = clamp(snapTo(state.originFurn.x + dx, 0.5), 0.1, Math.max(0.1, state.roomW - state.furnW - 0.1));
         const fy = clamp(snapTo(state.originFurn.y + dy, 0.5), 0.1, Math.max(0.1, state.roomD - state.furnD - 0.1));
@@ -861,7 +917,7 @@ export default function FloorPlan2D({
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerup', handleUp);
     };
-  }, [clientToWorldFt, gridSnap, onUpdateRoom, plan.plot.depth, plan.plot.width, viewBoxW]);
+  }, [clientToWorldFt, gridSnap, onCommitHistory, onUpdateRoom, plan.plot.depth, plan.plot.width, viewBoxW]);
 
   const handleWheel = (e) => {
     if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0) {

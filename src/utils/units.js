@@ -329,13 +329,16 @@ export function calculatePlanMetrics(plan, tierId = 'standard') {
   };
 }
 
-function rectsOverlap(a, b, tol = 0.25) {
-  return (
-    a.x < b.x + b.w - tol &&
-    a.x + a.w > b.x + tol &&
-    a.y < b.y + b.d - tol &&
-    a.y + a.d > b.y + tol
-  );
+function overlapArea(a, b) {
+  const ox = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
+  const oy = Math.max(0, Math.min(a.y + a.d, b.y + b.d) - Math.max(a.y, b.y));
+  return ox * oy;
+}
+
+function rectsOverlapRatio(a, b) {
+  const area = overlapArea(a, b);
+  const minArea = Math.max(1, Math.min(a.w * a.d, b.w * b.d));
+  return area / minArea;
 }
 
 /**
@@ -425,7 +428,7 @@ export function evaluateDesignChecks(plan) {
     const gfStair = activeRooms.find((r) => r.floor === 0 && r.type === 'staircase');
     const ffStair = activeRooms.find((r) => r.floor === 1 && r.type === 'staircase');
     if (gfStair && ffStair) {
-      if (rectsOverlap(gfStair, ffStair, 1.0)) {
+      if (rectsOverlapRatio(gfStair, ffStair) >= 0.5) {
         checks.push({
           status: 'pass',
           title: 'Staircase Vertically Aligned',
@@ -443,18 +446,18 @@ export function evaluateDesignChecks(plan) {
     const gfBaths = activeRooms.filter((r) => r.floor === 0 && (r.type === 'bath' || r.type === 'kitchen_wet' || r.type === 'utility'));
     const ffBaths = activeRooms.filter((r) => r.floor === 1 && r.type === 'bath');
     if (ffBaths.length > 0 && gfBaths.length > 0) {
-      const anyAligned = ffBaths.some((fb) => gfBaths.some((gb) => rectsOverlap(fb, gb, 0.5)));
+      const anyAligned = ffBaths.some((fb) => gfBaths.some((gb) => rectsOverlapRatio(fb, gb) >= 0.5));
       if (anyAligned) {
         checks.push({
           status: 'pass',
           title: 'Wet Plumbing Stack Aligned',
-          detail: 'Upper bath aligns near GF wet zone for straight vertical SWR drainage shafts.',
+          detail: 'Upper bath aligns over GF wet zone (≥50% overlap) for straight vertical SWR drainage.',
         });
       } else {
         checks.push({
-          status: 'info',
+          status: 'tip',
           title: 'Check Upper Bath Pipe Routing',
-          detail: 'Try stacking 1F bath over GF bath/utility to avoid concealed pipes over living ceilings.',
+          detail: 'Try stacking 1F bath directly over GF bath/utility to avoid pipes crossing living ceilings.',
         });
       }
     }

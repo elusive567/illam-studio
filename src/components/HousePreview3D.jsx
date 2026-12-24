@@ -6,7 +6,7 @@ import { FLOOR_FINISH_MAP, WALL_FINISH_MAP, FURNITURE_MAP, ROOF_STYLES } from '.
 import { clamp } from '../utils/units';
 
 /**
- * Create procedural canvas textures for Indian floor finishes.
+ * Procedural canvas textures for Indian floor finishes.
  */
 function createFloorTexture(finishId) {
   const meta = FLOOR_FINISH_MAP[finishId] || FLOOR_FINISH_MAP.vitrified_ivory;
@@ -20,7 +20,6 @@ function createFloorTexture(finishId) {
   ctx.fillRect(0, 0, size, size);
 
   if (meta.pattern === 'athangudi') {
-    // Classic diamond/floral Chettinad motif
     ctx.fillStyle = meta.accent;
     ctx.beginPath();
     ctx.moveTo(size / 2, 10);
@@ -29,16 +28,13 @@ function createFloorTexture(finishId) {
     ctx.lineTo(10, size / 2);
     ctx.closePath();
     ctx.fill();
-
     ctx.strokeStyle = '#7e371f';
     ctx.lineWidth = 4;
     ctx.strokeRect(4, 4, size - 8, size - 8);
-
     ctx.fillStyle = '#2f664f';
     ctx.beginPath();
     ctx.arc(size / 2, size / 2, 18, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.fillStyle = meta.accent;
     ctx.beginPath();
     ctx.arc(size / 2, size / 2, 8, 0, Math.PI * 2);
@@ -86,10 +82,6 @@ function createFloorTexture(finishId) {
   return tex;
 }
 
-/**
- * Build a single horizontal wall segment with real door/window openings cut cleanly.
- * Wall lies along local X from [-length/2, +length/2], height [0, wallH], thickness t.
- */
 function buildWallWithOpenings({ length, wallH, thickness, openings, wallMat, glassMat, doorMat, frameMat }) {
   const group = new THREE.Group();
   if (!openings || openings.length === 0) {
@@ -101,7 +93,6 @@ function buildWallWithOpenings({ length, wallH, thickness, openings, wallMat, gl
     return group;
   }
 
-  // Sort openings along the wall
   const intervals = openings
     .map((op) => {
       const w = Math.min(op.width || 3, length - 0.6);
@@ -112,17 +103,15 @@ function buildWallWithOpenings({ length, wallH, thickness, openings, wallMat, gl
         start,
         end: start + w,
         w,
-        h: Math.min(op.height || 7, wallH - 0.5),
-        sill: op.kind === 'window' ? clamp(op.sill ?? 3, 0.5, wallH - 1.5) : 0,
+        h: Math.min(op.height || 7, wallH - 0.35),
+        sill: op.kind === 'window' ? clamp(op.sill ?? 3, 0.4, Math.max(0.4, wallH - 1.2)) : 0,
       };
     })
     .sort((a, b) => a.start - b.start);
 
-  // Merge non-overlapping cursor
   let cursor = -length / 2;
   for (const iv of intervals) {
     if (iv.start < cursor) continue;
-    // Solid wall before opening
     const solidW = iv.start - cursor;
     if (solidW > 0.1) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(solidW, wallH, thickness), wallMat);
@@ -133,8 +122,7 @@ function buildWallWithOpenings({ length, wallH, thickness, openings, wallMat, gl
     }
 
     const cx = iv.start + iv.w / 2;
-    // Sill wall below window
-    if (iv.sill > 0.1) {
+    if (iv.sill > 0.1 && iv.sill < wallH) {
       const sillMesh = new THREE.Mesh(new THREE.BoxGeometry(iv.w, iv.sill, thickness), wallMat);
       sillMesh.position.set(cx, iv.sill / 2, 0);
       sillMesh.castShadow = true;
@@ -142,8 +130,7 @@ function buildWallWithOpenings({ length, wallH, thickness, openings, wallMat, gl
       group.add(sillMesh);
     }
 
-    // Lintel above opening
-    const topY = iv.sill + iv.h;
+    const topY = Math.min(wallH, iv.sill + iv.h);
     const lintelH = wallH - topY;
     if (lintelH > 0.1) {
       const lintel = new THREE.Mesh(new THREE.BoxGeometry(iv.w, lintelH, thickness), wallMat);
@@ -153,19 +140,20 @@ function buildWallWithOpenings({ length, wallH, thickness, openings, wallMat, gl
       group.add(lintel);
     }
 
-    // Fill pane / door panel / chajja sunshade
-    if (iv.kind === 'window') {
-      const pane = new THREE.Mesh(new THREE.BoxGeometry(iv.w - 0.1, iv.h - 0.1, thickness * 0.25), glassMat);
-      pane.position.set(cx, iv.sill + iv.h / 2, 0);
+    const paneH = Math.max(0.2, topY - iv.sill - 0.1);
+    if (iv.kind === 'window' && paneH > 0.3) {
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(iv.w - 0.1, paneH, thickness * 0.25), glassMat);
+      pane.position.set(cx, iv.sill + paneH / 2, 0);
       group.add(pane);
-      // South Indian sunshade chajja above exterior window
-      const chajja = new THREE.Mesh(new THREE.BoxGeometry(iv.w + 0.8, 0.18, 1.3), frameMat);
-      chajja.position.set(cx, topY + 0.09, 0.65);
-      chajja.castShadow = true;
-      group.add(chajja);
-    } else if (iv.kind === 'door') {
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(iv.w - 0.15, iv.h - 0.1, thickness * 0.42), doorMat);
-      panel.position.set(cx, iv.h / 2, 0);
+      if (wallH > topY + 0.2) {
+        const chajja = new THREE.Mesh(new THREE.BoxGeometry(iv.w + 0.8, 0.18, 1.2), frameMat);
+        chajja.position.set(cx, topY + 0.09, 0.6);
+        chajja.castShadow = true;
+        group.add(chajja);
+      }
+    } else if (iv.kind === 'door' && paneH > 0.3) {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(iv.w - 0.15, paneH, thickness * 0.42), doorMat);
+      panel.position.set(cx, paneH / 2, 0);
       panel.castShadow = true;
       group.add(panel);
     }
@@ -173,7 +161,6 @@ function buildWallWithOpenings({ length, wallH, thickness, openings, wallMat, gl
     cursor = iv.end;
   }
 
-  // Remaining solid wall
   const tailW = length / 2 - cursor;
   if (tailW > 0.1) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(tailW, wallH, thickness), wallMat);
@@ -184,6 +171,36 @@ function buildWallWithOpenings({ length, wallH, thickness, openings, wallMat, gl
   }
 
   return group;
+}
+
+/**
+ * Add a sloped Mangalore clay-tile roof panel spanning rectangle [x1..x2] x [z1..z2],
+ * pitched cleanly down toward the courtyard or eaves.
+ */
+function createSlopedWing(x1, x2, z1, z2, baseY, pitchH, clayTileMat, side) {
+  const w = Math.max(0.5, x2 - x1);
+  const d = Math.max(0.5, z2 - z1);
+  const cx = (x1 + x2) / 2;
+  const cz = (z1 + z2) / 2;
+  const span = side === 'N' || side === 'S' ? d : w;
+  const slopeLen = Math.hypot(span, pitchH);
+  const angle = Math.atan2(pitchH, span);
+
+  const geo =
+    side === 'N' || side === 'S'
+      ? new THREE.BoxGeometry(w, 0.4, slopeLen)
+      : new THREE.BoxGeometry(slopeLen, 0.4, d);
+  const mesh = new THREE.Mesh(geo, clayTileMat);
+  mesh.position.set(cx, baseY + pitchH / 2, cz);
+
+  if (side === 'N') mesh.rotation.x = -angle;
+  if (side === 'S') mesh.rotation.x = angle;
+  if (side === 'W') mesh.rotation.z = angle;
+  if (side === 'E') mesh.rotation.z = -angle;
+
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
 }
 
 function disposeObjectTree(obj) {
@@ -212,6 +229,10 @@ export default function HousePreview3D({
   onUpdatePlot,
   onCaptureSnapshot,
   selectedRoomId,
+  cutawayMode,
+  onCutawayModeChange,
+  focusSignal,
+  captureRef,
 }) {
   const containerRef = useRef(null);
   const sceneRef = useRef(null);
@@ -221,8 +242,7 @@ export default function HousePreview3D({
   const controlsRef = useRef(null);
   const rendererRef = useRef(null);
 
-  const [cutawayMode, setCutawayMode] = useState('full'); // 'full' | 'no_roof' | 'gf_only'
-  const [sunHour, setSunHour] = useState(9.5); // 6.0 .. 18.5
+  const [sunHour, setSunHour] = useState(9.5);
   const [webglError] = useState(() => {
     if (typeof document === 'undefined') return null;
     try {
@@ -236,6 +256,19 @@ export default function HousePreview3D({
   const [snapToast, setSnapToast] = useState(false);
 
   const roofStyle = plan.plot.roofStyle || 'flat_cool';
+
+  // Expose synchronous snapshot capture so Architect Brief can auto-capture
+  useEffect(() => {
+    if (!captureRef) return;
+    captureRef.current = () => {
+      const renderer = rendererRef.current;
+      const scene = sceneRef.current;
+      const camera = cameraRef.current;
+      if (!renderer || !scene || !camera) return null;
+      renderer.render(scene, camera);
+      return renderer.domElement.toDataURL('image/png');
+    };
+  }, [captureRef]);
 
   // Initialize Three.js scene once
   useEffect(() => {
@@ -264,40 +297,38 @@ export default function HousePreview3D({
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#eae4d7');
-    scene.fog = new THREE.Fog('#eae4d7', 95, 220);
+    scene.fog = new THREE.Fog('#eae4d7', 120, 260);
     sceneRef.current = scene;
 
     const camera = new THREE.PerspectiveCamera(
       42,
       Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
       0.5,
-      400
+      450
     );
-    camera.position.set(54, 42, 64);
+    camera.position.set(58, 46, 68);
     cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.07;
+    controls.dampingFactor = 0.08;
     controls.maxPolarAngle = Math.PI / 2 - 0.04;
-    controls.minDistance = 14;
-    controls.maxDistance = 160;
+    controls.minDistance = 10;
+    controls.maxDistance = 190;
     controls.target.set(0, 6, 0);
     controls.update();
     controlsRef.current = controls;
 
-    // Hemisphere sky + warm ground bounce
     const hemi = new THREE.HemisphereLight('#fffaf0', '#9f947c', 0.85);
     scene.add(hemi);
 
-    // Sun directional light
     const sun = new THREE.DirectionalLight('#fff2d6', 1.65);
     sun.castShadow = true;
     sun.shadow.mapSize.width = 1024;
     sun.shadow.mapSize.height = 1024;
     sun.shadow.camera.near = 5;
-    sun.shadow.camera.far = 160;
-    const sc = 48;
+    sun.shadow.camera.far = 190;
+    const sc = 56;
     sun.shadow.camera.left = -sc;
     sun.shadow.camera.right = sc;
     sun.shadow.camera.top = sc;
@@ -306,7 +337,6 @@ export default function HousePreview3D({
     scene.add(sun);
     sunLightRef.current = sun;
 
-    // Soft opposite fill light
     const fill = new THREE.DirectionalLight('#c9dce8', 0.45);
     fill.position.set(-40, 28, -30);
     scene.add(fill);
@@ -345,22 +375,51 @@ export default function HousePreview3D({
     };
   }, [webglError]);
 
-  // Update sun position & sky tint along Tamil Nadu solar arc (~13°N latitude)
+  // Auto-fit Iso camera cleanly when plot dimensions or template change (prevents staying zoomed into an old room corner)
+  useEffect(() => {
+    const cam = cameraRef.current;
+    const ctrl = controlsRef.current;
+    if (!cam || !ctrl) return;
+    const maxDim = Math.max(plan.plot.width, plan.plot.depth);
+    const dist = maxDim * 1.48;
+    cam.position.set(dist * 0.78, dist * 0.68, dist * 0.96);
+    ctrl.target.set(0, plan.plot.floors > 1 ? 8 : 4, 2);
+    ctrl.update();
+  }, [plan.plot.width, plan.plot.depth, plan.plot.floors, plan.title]);
+
+  // Focus camera smoothly onto selected room when focusSignal increments
+  useEffect(() => {
+    if (!focusSignal || !focusSignal.roomId) return;
+    const room = plan.rooms.find((r) => r.id === focusSignal.roomId);
+    const cam = cameraRef.current;
+    const ctrl = controlsRef.current;
+    if (!room || !cam || !ctrl) return;
+
+    const { width: plotW, depth: plotD, ceilingHeightFt, slabThicknessIn } = plan.plot;
+    const plinthH = clamp(Number(plan.plot.plinthHeightFt) || 2.5, 1.0, 5.0);
+    const wallH = ceilingHeightFt || 10;
+    const slabH = (slabThicknessIn || 5) / 12 + 0.13;
+    const rx = room.x + room.w / 2 - plotW / 2;
+    const rz = room.y + room.d / 2 - plotD / 2;
+    const ry = plinthH + room.floor * (wallH + slabH) + 2.5;
+    const span = Math.max(room.w, room.d, 10);
+
+    ctrl.target.set(rx, ry, rz);
+    cam.position.set(rx + span * 1.55, ry + span * 1.4, rz + span * 1.75);
+    ctrl.update();
+  }, [focusSignal, plan.plot, plan.rooms]);
+
+  // Update sun position & sky tint
   useEffect(() => {
     const sun = sunLightRef.current;
     const scene = sceneRef.current;
     if (!sun || !scene) return;
 
-    const progress = clamp((sunHour - 6) / 12.5, 0, 1); // 0=6AM, 0.5=noon, 1=6:30PM
-    const angle = progress * Math.PI; // 0 .. PI
-    const radius = 62;
-    const x = Math.cos(angle) * radius;
-    const y = Math.max(8, Math.sin(angle) * radius * 0.92);
-    const z = 14 + Math.sin(angle) * 10;
+    const progress = clamp((sunHour - 6) / 12.5, 0, 1);
+    const angle = progress * Math.PI;
+    const radius = 72;
+    sun.position.set(Math.cos(angle) * radius, Math.max(10, Math.sin(angle) * radius * 0.9), 16 + Math.sin(angle) * 12);
 
-    sun.position.set(x, y, z);
-
-    // Warm morning/evening light vs bright midday
     const midday = Math.sin(angle);
     sun.intensity = 1.0 + midday * 0.85;
     sun.color.setHSL(0.08 + midday * 0.04, 0.65 - midday * 0.35, 0.86 + midday * 0.1);
@@ -404,11 +463,15 @@ export default function HousePreview3D({
       roughness: 0.15,
       metalness: 0.1,
     });
-    const highlightMat = new THREE.MeshStandardMaterial({ color: '#b85032', roughness: 0.6 });
+    const highlightMat = new THREE.MeshStandardMaterial({
+      color: '#d9522e',
+      emissive: new THREE.Color('#b85032'),
+      emissiveIntensity: 0.35,
+      roughness: 0.4,
+    });
 
-    // Large surrounding ground plane
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(240, 240),
+      new THREE.PlaneGeometry(320, 320),
       new THREE.MeshStandardMaterial({ color: '#d7d3c5', roughness: 0.98 })
     );
     ground.rotation.x = -Math.PI / 2;
@@ -416,7 +479,6 @@ export default function HousePreview3D({
     ground.receiveShadow = true;
     group.add(ground);
 
-    // Plot lawn / courtyard base
     const plotBase = new THREE.Mesh(
       new THREE.BoxGeometry(plotW, 0.25, plotD),
       new THREE.MeshStandardMaterial({ color: '#b7c7ae', roughness: 0.95 })
@@ -425,17 +487,16 @@ export default function HousePreview3D({
     plotBase.receiveShadow = true;
     group.add(plotBase);
 
-    // Asphalt Road along +Z (bottom of 2D plan), width reflects roadWidthFt capped visually
-    const visRoadD = Math.min(22, Math.max(9, roadWidthFt * 0.4));
+    const visRoadD = Math.min(20, Math.max(9, roadWidthFt * 0.36));
     const road = new THREE.Mesh(
-      new THREE.BoxGeometry(plotW + 28, 0.16, visRoadD),
+      new THREE.BoxGeometry(plotW + 26, 0.16, visRoadD),
       new THREE.MeshStandardMaterial({ color: '#3b403d', roughness: 0.92 })
     );
     road.position.set(0, 0.03, plotD / 2 + visRoadD / 2 + 1.0);
     road.receiveShadow = true;
     group.add(road);
 
-    // 3D North Arrow Cone Marker on corner beside plot
+    // 3D North Arrow marker
     const facing = plan.plot.roadFacing || 'E';
     const nRotY = facing === 'N' ? Math.PI : facing === 'E' ? Math.PI / 2 : facing === 'S' ? 0 : -Math.PI / 2;
     const northGroup = new THREE.Group();
@@ -450,8 +511,8 @@ export default function HousePreview3D({
     northGroup.rotation.y = nRotY;
     group.add(northGroup);
 
-    // Low TN Compound Wall around Left/Right/Rear + split Front gate
-    const compH = 4.2;
+    // Low TN Compound Wall
+    const compH = 4.0;
     const compMat = new THREE.MeshStandardMaterial({ color: '#e6dfd1', roughness: 0.9 });
     const addCompWall = (w, d, cx, cz) => {
       const cw = new THREE.Mesh(new THREE.BoxGeometry(w, compH, d), compMat);
@@ -463,37 +524,35 @@ export default function HousePreview3D({
     addCompWall(0.5, plotD, -plotW / 2 + 0.25, 0);
     addCompWall(0.5, plotD, plotW / 2 - 0.25, 0);
     addCompWall(plotW, 0.5, 0, -plotD / 2 + 0.25);
-    // Front wall segments with gate opening
     addCompWall(plotW * 0.42, 0.5, -plotW * 0.29, plotD / 2 - 0.25);
     addCompWall(plotW * 0.18, 0.5, plotW * 0.41, plotD / 2 - 0.25);
 
-    // Determine visible floors based on cutawayMode
     const maxVisibleFloor = cutawayMode === 'gf_only' ? 0 : floors - 1;
     const showRoof = cutawayMode === 'full';
-    const wallCutFactor = cutawayMode === 'no_roof' ? 0.55 : 1;
+    const wallCutFactor = cutawayMode === 'no_roof' ? 0.52 : 1;
 
-    // Cache procedural textures per finish inside this rebuild
     const floorMatCache = {};
-    const getFloorMat = (finishId, isSelected) => {
-      const key = `${finishId}_${isSelected}`;
+    const getFloorMat = (finishId, isSelected, roomW, roomD) => {
+      const key = `${finishId}_${isSelected}_${Math.round(roomW)}_${Math.round(roomD)}`;
       if (!floorMatCache[key]) {
         const tex = createFloorTexture(finishId);
-        tex.repeat.set(3, 3);
+        // Scale UV repeat proportionally to room size so tiles never stretch diagonally
+        tex.repeat.set(Math.max(1, Math.round(roomW / 4)), Math.max(1, Math.round(roomD / 4)));
         floorMatCache[key] = new THREE.MeshStandardMaterial({
           map: tex,
           roughness: finishId === 'granite_black' ? 0.45 : 0.78,
           emissive: isSelected ? new THREE.Color('#b85032') : new THREE.Color('#000000'),
-          emissiveIntensity: isSelected ? 0.16 : 0,
+          emissiveIntensity: isSelected ? 0.22 : 0,
         });
       }
       return floorMatCache[key];
     };
 
-    // Track bounding box of enclosed structure for pitched roof
     let minBX = Infinity;
     let maxBX = -Infinity;
     let minBZ = Infinity;
     let maxBZ = -Infinity;
+    let openMutram = null;
 
     for (let f = 0; f <= maxVisibleFloor; f++) {
       const floorRooms = plan.rooms.filter((r) => r.floor === f);
@@ -511,8 +570,10 @@ export default function HousePreview3D({
           minBZ = Math.min(minBZ, rz - room.d / 2);
           maxBZ = Math.max(maxBZ, rz + room.d / 2);
         }
+        if (room.openToSky && room.type === 'mutram' && f === maxVisibleFloor) {
+          openMutram = { x1: rx - room.w / 2, x2: rx + room.w / 2, z1: rz - room.d / 2, z2: rz + room.d / 2 };
+        }
 
-        // Plinth foundation under GF + front entry steps for Thinnai
         if (f === 0 && room.type !== 'sump_rwh') {
           const plinth = new THREE.Mesh(
             new THREE.BoxGeometry(room.w, plinthH, room.d),
@@ -531,11 +592,7 @@ export default function HousePreview3D({
                 new THREE.BoxGeometry(stepW, sh * (stepCount - s), 0.95),
                 new THREE.MeshStandardMaterial({ color: '#b8ae9e', roughness: 0.9 })
               );
-              stepMesh.position.set(
-                rx,
-                (sh * (stepCount - s)) / 2,
-                rz + room.d / 2 + (s + 0.5) * 0.95
-              );
+              stepMesh.position.set(rx, (sh * (stepCount - s)) / 2, rz + room.d / 2 + (s + 0.5) * 0.95);
               stepMesh.receiveShadow = true;
               stepMesh.castShadow = true;
               group.add(stepMesh);
@@ -543,38 +600,41 @@ export default function HousePreview3D({
           }
         }
 
-        // Sump / RWH pit shown recessed with water sheen
         if (room.type === 'sump_rwh') {
-          const water = new THREE.Mesh(
-            new THREE.BoxGeometry(room.w - 0.5, 0.25, room.d - 0.5),
-            new THREE.MeshStandardMaterial({ color: '#5893ab', roughness: 0.2, metalness: 0.25 })
+          const cover = new THREE.Mesh(
+            new THREE.BoxGeometry(room.w, 0.35, room.d),
+            new THREE.MeshStandardMaterial({ color: '#9ca8a6', roughness: 0.85 })
           );
-          water.position.set(rx, 0.3, rz);
-          group.add(water);
-          const rim = new THREE.Mesh(
-            new THREE.BoxGeometry(room.w, 0.45, room.d),
-            new THREE.MeshStandardMaterial({ color: '#9fa39b', roughness: 0.9, wireframe: true })
+          cover.position.set(rx, 0.22, rz);
+          group.add(cover);
+          const manhole = new THREE.Mesh(
+            new THREE.BoxGeometry(Math.min(2, room.w * 0.4), 0.45, Math.min(2, room.d * 0.4)),
+            new THREE.MeshStandardMaterial({ color: '#5893ab', roughness: 0.3 })
           );
-          rim.position.set(rx, 0.35, rz);
-          group.add(rim);
+          manhole.position.set(rx, 0.26, rz);
+          group.add(manhole);
           continue;
         }
 
-        // Floor slab for room
-        const floorMat = getFloorMat(room.finish || 'vitrified_ivory', isSelected);
+        const floorMat = getFloorMat(room.finish || 'vitrified_ivory', isSelected, room.w, room.d);
         const slab = new THREE.Mesh(new THREE.BoxGeometry(room.w, slabH, room.d), floorMat);
         slab.position.set(rx, baseY - slabH / 2, rz);
         slab.receiveShadow = true;
         group.add(slab);
 
-        // Selection perimeter ring on floor
+        // Unmistakable terracotta selection frame when clicked in 2D
         if (isSelected) {
-          const ring = new THREE.Mesh(new THREE.BoxGeometry(room.w + 0.2, 0.12, room.d + 0.2), highlightMat);
-          ring.position.set(rx, baseY + 0.05, rz);
-          group.add(ring);
+          const addEdge = (bw, bd, px, pz) => {
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.32, bd), highlightMat);
+            bar.position.set(px, baseY + 0.16, pz);
+            group.add(bar);
+          };
+          addEdge(room.w + 0.4, 0.35, rx, rz - room.d / 2);
+          addEdge(room.w + 0.4, 0.35, rx, rz + room.d / 2);
+          addEdge(0.35, room.d + 0.4, rx - room.w / 2, rz);
+          addEdge(0.35, room.d + 0.4, rx + room.w / 2, rz);
         }
 
-        // Semi-open spaces (Thinnai, Car Porch, Balcony) get pillars & low parapet
         if (room.semiOpen) {
           const pillarPositions = [
             [-room.w / 2 + 0.45, -room.d / 2 + 0.45],
@@ -592,8 +652,9 @@ export default function HousePreview3D({
             group.add(pillar);
           }
           if (room.type === 'balcony' || room.type === 'thinnai') {
-            const rail = new THREE.Mesh(new THREE.BoxGeometry(room.w, room.type === 'balcony' ? 3 : 1.5, 0.4), parapetMat);
-            rail.position.set(rx, baseY + (room.type === 'balcony' ? 1.5 : 0.75), rz + room.d / 2 - 0.2);
+            const railH = Math.min(currentWallH, room.type === 'balcony' ? 3 : 1.5);
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(room.w, railH, 0.4), parapetMat);
+            rail.position.set(rx, baseY + railH / 2, rz + room.d / 2 - 0.2);
             rail.castShadow = true;
             group.add(rail);
           }
@@ -605,7 +666,6 @@ export default function HousePreview3D({
             group.add(canopy);
           }
         } else if (room.openToSky) {
-          // Mutram Courtyard — ornamental planter tree + open sky
           const planter = new THREE.Mesh(
             new THREE.BoxGeometry(2.6, 0.7, 2.6),
             new THREE.MeshStandardMaterial({ color: '#a86442', roughness: 0.9 })
@@ -623,7 +683,6 @@ export default function HousePreview3D({
           crown.position.set(rx, baseY + 4.3, rz);
           crown.castShadow = true;
           group.add(crown);
-          // Optional pergola beams above Mutram
           if (showRoof && roofStyle === 'pergola') {
             const count = Math.max(3, Math.floor(room.w / 1.5));
             for (let i = 0; i <= count; i++) {
@@ -635,7 +694,6 @@ export default function HousePreview3D({
             }
           }
         } else {
-          // Enclosed room walls with real doors & windows + shared-wall cutouts from touching neighbors
           const openings = room.openings || [];
           const edges = [
             { key: 'N', opp: 'S', len: room.w, px: rx, pz: rz - room.d / 2, rotY: Math.PI },
@@ -645,7 +703,6 @@ export default function HousePreview3D({
           ];
           for (const ed of edges) {
             const ops = [...openings.filter((o) => o.wall === ed.key)];
-            // Project door/arch openings from adjacent rooms touching this wall edge
             for (const other of floorRooms) {
               if (other.id === room.id || other.openToSky || other.semiOpen) continue;
               const isHoriz = ed.key === 'N' || ed.key === 'S';
@@ -663,11 +720,8 @@ export default function HousePreview3D({
                 const myStart = isHoriz ? room.x : room.y;
                 if (worldCenter > myStart + 0.4 && worldCenter < myStart + ed.len - 0.4) {
                   const mappedOffset = (worldCenter - myStart) / ed.len;
-                  // Skip if we already have an opening right there
                   const dup = ops.some((eo) => Math.abs((eo.offset ?? 0.5) - mappedOffset) * ed.len < 1.8);
-                  if (!dup) {
-                    ops.push({ ...op, id: `shared_${op.id}`, offset: mappedOffset, wall: ed.key });
-                  }
+                  if (!dup) ops.push({ ...op, id: `shared_${op.id}`, offset: mappedOffset, wall: ed.key });
                 }
               }
             }
@@ -687,9 +741,8 @@ export default function HousePreview3D({
             group.add(wallObj);
           }
 
-          // Flat slab / cool-roof terrace cap
           if (showRoof || f < maxVisibleFloor) {
-            const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(room.w + 0.3, slabH, room.d + 0.3), coolRoofMat);
+            const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(room.w + 0.25, slabH, room.d + 0.25), coolRoofMat);
             roofSlab.position.set(rx, baseY + wallH + slabH / 2, rz);
             roofSlab.castShadow = true;
             roofSlab.receiveShadow = true;
@@ -711,46 +764,40 @@ export default function HousePreview3D({
           }
         }
 
-        // Staircase steps in 3D + Terrace Headroom (Mumty) & Overhead Water Tank (OHT)
+        // Staircase treads clipped cleanly to currentWallH in Dollhouse mode!
         if (room.type === 'staircase') {
-          const steps = 11;
+          const steps = 10;
           for (let s = 0; s < steps; s++) {
+            const stepH = Math.min(currentWallH, (wallH / steps) * (s + 1));
             const tread = new THREE.Mesh(
-              new THREE.BoxGeometry(room.w - 0.8, (wallH / steps) * (s + 1), room.d / steps),
+              new THREE.BoxGeometry(room.w - 0.8, stepH, room.d / steps),
               new THREE.MeshStandardMaterial({ color: '#707472', roughness: 0.6 })
             );
-            tread.position.set(
-              rx,
-              baseY + ((wallH / steps) * (s + 1)) / 2,
-              rz + room.d / 2 - (s + 0.5) * (room.d / steps)
-            );
+            tread.position.set(rx, baseY + stepH / 2, rz + room.d / 2 - (s + 0.5) * (room.d / steps));
             tread.castShadow = true;
             group.add(tread);
           }
 
           if (showRoof && f === maxVisibleFloor && roofStyle !== 'sloped_tile') {
-            const mumtyH = 8.0;
+            const mumtyH = 7.6;
             const mumtyY = baseY + wallH + slabH;
             const mumty = new THREE.Mesh(
-              new THREE.BoxGeometry(Math.max(5.5, room.w), mumtyH, Math.max(7.5, room.d * 0.72)),
+              new THREE.BoxGeometry(Math.max(5.5, room.w * 0.85), mumtyH, Math.max(6.0, room.d * 0.85)),
               wallMat
             );
             mumty.position.set(rx, mumtyY + mumtyH / 2, rz);
             mumty.castShadow = true;
             mumty.receiveShadow = true;
             group.add(mumty);
-
             const mumtyCap = new THREE.Mesh(
-              new THREE.BoxGeometry(Math.max(6.1, room.w + 0.8), 0.45, Math.max(8.1, room.d * 0.72 + 0.8)),
+              new THREE.BoxGeometry(Math.max(6.2, room.w * 0.85 + 0.7), 0.45, Math.max(6.7, room.d * 0.85 + 0.7)),
               coolRoofMat
             );
             mumtyCap.position.set(rx, mumtyY + mumtyH + 0.22, rz);
             mumtyCap.castShadow = true;
             group.add(mumtyCap);
-
-            // Overhead water tank (OHT) cylinder on headroom roof
-            const oht = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 3.6, 18), tankMat);
-            oht.position.set(rx, mumtyY + mumtyH + 2.2, rz);
+            const oht = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 3.4, 18), tankMat);
+            oht.position.set(rx, mumtyY + mumtyH + 2.1, rz);
             oht.castShadow = true;
             group.add(oht);
           }
@@ -759,13 +806,14 @@ export default function HousePreview3D({
         // Scale furniture blocks
         for (const fu of room.furniture || []) {
           const fmeta = FURNITURE_MAP[fu.preset] || { h: 2.2, color: '#7c847d' };
+          const fh = Math.min(fmeta.h, currentWallH);
           const fx = rx - room.w / 2 + fu.x + fu.w / 2;
           const fz = rz - room.d / 2 + fu.y + fu.d / 2;
           const block = new THREE.Mesh(
-            new THREE.BoxGeometry(fu.w, fmeta.h, fu.d),
+            new THREE.BoxGeometry(fu.w, fh, fu.d),
             new THREE.MeshStandardMaterial({ color: fmeta.color, roughness: 0.72 })
           );
-          block.position.set(fx, baseY + fmeta.h / 2, fz);
+          block.position.set(fx, baseY + fh / 2, fz);
           block.castShadow = true;
           block.receiveShadow = true;
           group.add(block);
@@ -773,25 +821,39 @@ export default function HousePreview3D({
       }
     }
 
-    // Sloped Mangalore Clay-Tile Roof (Chettinad Pitch)
+    // Sloped Mangalore Clay-Tile Roof — frames open-to-sky Mutram courtyard if present!
     if (showRoof && roofStyle === 'sloped_tile' && isFinite(minBX)) {
-      const spanW = maxBX - minBX + 3.2;
-      const spanD = maxBZ - minBZ + 3.2;
-      const cx = (minBX + maxBX) / 2;
-      const cz = (minBZ + maxBZ) / 2;
       const roofBaseY = plinthH + (maxVisibleFloor + 1) * (wallH + slabH);
-      const ridgeH = Math.min(8.5, Math.max(4.5, spanW * 0.22));
+      const pad = 1.6;
+      const rx1 = minBX - pad;
+      const rx2 = maxBX + pad;
+      const rz1 = minBZ - pad;
+      const rz2 = maxBZ + pad;
 
-      const pyramid = new THREE.Mesh(
-        new THREE.ConeGeometry(Math.max(spanW, spanD) * 0.72, ridgeH, 4),
-        clayTileMat
-      );
-      pyramid.rotation.y = Math.PI / 4;
-      pyramid.scale.set(spanW / Math.max(spanW, spanD), 1, spanD / Math.max(spanW, spanD));
-      pyramid.position.set(cx, roofBaseY + ridgeH / 2 - 0.1, cz);
-      pyramid.castShadow = true;
-      pyramid.receiveShadow = true;
-      group.add(pyramid);
+      if (openMutram) {
+        // 4 sloped roof wings surrounding the OPEN courtyard cutout!
+        const pitchH = 4.6;
+        group.add(createSlopedWing(rx1, rx2, rz1, openMutram.z1, roofBaseY, pitchH, clayTileMat, 'N'));
+        group.add(createSlopedWing(rx1, rx2, openMutram.z2, rz2, roofBaseY, pitchH, clayTileMat, 'S'));
+        group.add(createSlopedWing(rx1, openMutram.x1, openMutram.z1, openMutram.z2, roofBaseY, pitchH, clayTileMat, 'W'));
+        group.add(createSlopedWing(openMutram.x2, rx2, openMutram.z1, openMutram.z2, roofBaseY, pitchH, clayTileMat, 'E'));
+      } else {
+        const spanW = rx2 - rx1;
+        const spanD = rz2 - rz1;
+        const cx = (rx1 + rx2) / 2;
+        const cz = (rz1 + rz2) / 2;
+        const ridgeH = Math.min(8.5, Math.max(4.5, spanW * 0.22));
+        const pyramid = new THREE.Mesh(
+          new THREE.ConeGeometry(Math.max(spanW, spanD) * 0.72, ridgeH, 4),
+          clayTileMat
+        );
+        pyramid.rotation.y = Math.PI / 4;
+        pyramid.scale.set(spanW / Math.max(spanW, spanD), 1, spanD / Math.max(spanW, spanD));
+        pyramid.position.set(cx, roofBaseY + ridgeH / 2 - 0.1, cz);
+        pyramid.castShadow = true;
+        pyramid.receiveShadow = true;
+        group.add(pyramid);
+      }
     }
   }, [plan, cutawayMode, selectedRoomId, roofStyle]);
 
@@ -801,16 +863,17 @@ export default function HousePreview3D({
     if (!cam || !ctrl) return;
     const maxDim = Math.max(plan.plot.width, plan.plot.depth);
     if (preset === 'iso') {
-      cam.position.set(maxDim * 0.95, maxDim * 0.78, maxDim * 1.1);
-      ctrl.target.set(0, 6, 0);
+      const dist = maxDim * 1.48;
+      cam.position.set(dist * 0.78, dist * 0.68, dist * 0.96);
+      ctrl.target.set(0, plan.plot.floors > 1 ? 8 : 4, 2);
     } else if (preset === 'front') {
-      cam.position.set(0, maxDim * 0.34, maxDim * 1.35);
+      cam.position.set(0, maxDim * 0.4, maxDim * 1.75);
       ctrl.target.set(0, 8, 0);
     } else if (preset === 'top') {
-      cam.position.set(0, maxDim * 1.5, 4);
+      cam.position.set(0, maxDim * 2.05, 3);
       ctrl.target.set(0, 0, 0);
     } else if (preset === 'back') {
-      cam.position.set(-maxDim * 0.9, maxDim * 0.65, -maxDim * 1.0);
+      cam.position.set(-maxDim * 1.15, maxDim * 0.85, -maxDim * 1.3);
       ctrl.target.set(0, 6, 0);
     }
     ctrl.update();
@@ -850,6 +913,43 @@ export default function HousePreview3D({
         </div>
       </div>
 
+      {/* Docked top control strip (keeps WebGL model unobstructed!) */}
+      <div className="dock-bar-3d">
+        <div className="dock-group">
+          {[
+            { id: 'full', label: 'Full' },
+            { id: 'no_roof', label: 'Dollhouse' },
+            { id: 'gf_only', label: 'Ground' },
+          ].map((m) => (
+            <button
+              key={m.id}
+              id={`cutaway-${m.id}`}
+              type="button"
+              className={`hud-btn ${cutawayMode === m.id ? 'active' : ''}`}
+              onClick={() => {
+                onCutawayModeChange(m.id);
+                if (m.id === 'full') setCameraPreset('iso');
+              }}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="dock-group">
+          {[
+            { id: 'iso', label: 'Iso' },
+            { id: 'front', label: 'Front' },
+            { id: 'top', label: 'Top' },
+            { id: 'back', label: 'Rear' },
+          ].map((c) => (
+            <button key={c.id} type="button" className="hud-btn" onClick={() => setCameraPreset(c.id)}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="canvas-3d-wrap" ref={containerRef}>
         {webglError && (
           <div className="webgl-fallback">
@@ -857,69 +957,30 @@ export default function HousePreview3D({
             <span>{webglError}</span>
           </div>
         )}
+        {snapToast && <div className="snapshot-toast">3D Snapshot saved to Brief</div>}
+      </div>
 
-        {snapToast && <div className="snapshot-toast">3D Snapshot saved to Architect Brief</div>}
-
-        <div className="hud-3d-top">
-          <div className="hud-3d-group">
-            {[
-              { id: 'full', label: 'Full + Roof' },
-              { id: 'no_roof', label: 'Dollhouse' },
-              { id: 'gf_only', label: 'Ground Only' },
-            ].map((m) => (
-              <button
-                key={m.id}
-                id={`cutaway-${m.id}`}
-                type="button"
-                className={`hud-btn ${cutawayMode === m.id ? 'active' : ''}`}
-                onClick={() => setCutawayMode(m.id)}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="hud-3d-group">
-            {[
-              { id: 'iso', label: 'Iso' },
-              { id: 'front', label: 'Front' },
-              { id: 'top', label: 'Top' },
-              { id: 'back', label: 'Rear' },
-            ].map((c) => (
-              <button key={c.id} type="button" className="hud-btn" onClick={() => setCameraPreset(c.id)}>
-                {c.label}
-              </button>
-            ))}
-          </div>
+      {/* Docked bottom sun & capture bar (never overlaps car porch!) */}
+      <div className="dock-bar-3d dock-bar-bottom">
+        <div className="sun-inline">
+          <Sun size={14} color="#b88635" />
+          <input
+            id="sun-hour-slider"
+            type="range"
+            min="6"
+            max="18.5"
+            step="0.25"
+            value={sunHour}
+            onChange={(e) => setSunHour(Number(e.target.value))}
+            aria-label="Tamil Nadu sunlight time of day"
+          />
+          <span className="sun-time">{formatHourLabel(sunHour)}</span>
         </div>
 
-        <div className="hud-3d-bottom">
-          <div className="sun-control">
-            <Sun size={15} color="#b88635" />
-            <input
-              id="sun-hour-slider"
-              type="range"
-              min="6"
-              max="18.5"
-              step="0.25"
-              value={sunHour}
-              onChange={(e) => setSunHour(Number(e.target.value))}
-              aria-label="Tamil Nadu sunlight time of day"
-            />
-            <span className="sun-time">{formatHourLabel(sunHour)}</span>
-          </div>
-
-          <button
-            id="capture-snapshot-btn"
-            type="button"
-            className="btn btn-palm"
-            style={{ pointerEvents: 'auto' }}
-            onClick={handleCapture}
-          >
-            <Camera size={14} />
-            Capture 3D Snapshot
-          </button>
-        </div>
+        <button id="capture-snapshot-btn" type="button" className="btn btn-palm btn-sm" onClick={handleCapture}>
+          <Camera size={13} />
+          Snapshot
+        </button>
       </div>
     </section>
   );

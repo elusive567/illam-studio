@@ -141,7 +141,8 @@ export default function ArchitectBriefModal({
                   </td>
                   <th>Floor-to-Floor / Stairs</th>
                   <td>
-                    {formatLengthShort(metrics.floorToFloorFt, unitSystem)} (Ceiling {formatLengthShort(ceilingHeightFt, unitSystem)}) · ~{metrics.requiredRisers} risers/floor
+                    {formatLengthShort(metrics.floorToFloorFt, unitSystem)} (Ceiling {formatLengthShort(ceilingHeightFt, unitSystem)})
+                    {floors > 1 ? ` · ~${metrics.requiredRisers} risers/floor` : ' · Single floor (no interior stairs)'}
                   </td>
                 </tr>
                 <tr>

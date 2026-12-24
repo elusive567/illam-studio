@@ -13,7 +13,7 @@ import { ROOM_TYPE_MAP } from './data/catalog';
 import { HOUSE_LAYERS, FIVE_YEAR_ROADMAP } from './data/curriculum';
 import { clamp, normalizePlan, snapTo, uid } from './utils/units';
 
-const STORAGE_KEY = 'illam_studio_plan_v1';
+const STORAGE_KEY = 'illam_studio_plan_v2'; // bumped cleanly so upgraded zero-overlap templates load fresh
 const CHECKLIST_STORAGE_KEY = 'illam_studio_checklist_v1';
 const MAX_HISTORY = 30;
 
@@ -52,6 +52,9 @@ export default function App() {
   const [selectedRoomId, setSelectedRoomId] = useState(null);
   const [unitSystem, setUnitSystem] = useState('indian'); // 'indian' | 'metric'
   const [viewMode, setViewMode] = useState('split'); // 'split' | '2d' | '3d'
+  const [cutawayMode, setCutawayMode] = useState('full'); // 'full' | 'no_roof' | 'gf_only'
+  const [autoFocus3D, setAutoFocus3D] = useState(true);
+  const [focusSignal, setFocusSignal] = useState(null);
   const [costTier, setCostTier] = useState('standard');
   const [gridSnap, setGridSnap] = useState(0.5);
   const [overlays, setOverlays] = useState({
@@ -65,11 +68,14 @@ export default function App() {
   });
   const [briefOpen, setBriefOpen] = useState(false);
   const [snapshotUrl, setSnapshotUrl] = useState(null);
+  const [manualSnapshot, setManualSnapshot] = useState(false);
   const [toast, setToast] = useState(null);
 
   const [past, setPast] = useState([]);
   const [future, setFuture] = useState([]);
   const planRef = useRef(plan);
+  const capture3DRef = useRef(null);
+
   useEffect(() => {
     planRef.current = plan;
   }, [plan]);
@@ -79,7 +85,6 @@ export default function App() {
     setTimeout(() => setToast(null), 2400);
   }, []);
 
-  // Auto-save plan & checklist to localStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(plan));
@@ -108,6 +113,27 @@ export default function App() {
       setPlan((curr) => (typeof updater === 'function' ? updater(curr) : updater));
     },
     [commitHistory]
+  );
+
+  const focusRoomIn3D = useCallback((roomId) => {
+    const r = planRef.current.rooms.find((rm) => rm.id === roomId);
+    if (!r) return;
+    if (r.floor === 0 && planRef.current.plot.floors > 1) {
+      setCutawayMode('gf_only');
+    } else {
+      setCutawayMode('no_roof');
+    }
+    setFocusSignal({ roomId, ts: Date.now() });
+  }, []);
+
+  const handleSelectRoom = useCallback(
+    (roomId) => {
+      setSelectedRoomId(roomId);
+      if (roomId && autoFocus3D) {
+        focusRoomIn3D(roomId);
+      }
+    },
+    [autoFocus3D, focusRoomIn3D]
   );
 
   const handleUndo = useCallback(() => {
@@ -158,6 +184,8 @@ export default function App() {
     setActiveFloor(0);
     setSelectedRoomId(null);
     setSnapshotUrl(null);
+    setManualSnapshot(false);
+    setCutawayMode('full');
     setSection('studio');
     showToast('Loaded template');
   };
@@ -340,7 +368,7 @@ export default function App() {
       const list = curr.specShortlist || [];
       const exists = list.includes(specId);
       const next = exists ? list.filter((id) => id !== specId) : [...list, specId];
-      showToast(exists ? 'Removed from Architect Brief' : 'Pinned to Architect Brief');
+      showToast(exists ? 'Removed from Brief' : 'Pinned to Architect Brief');
       return { ...curr, specShortlist: next };
     });
   };
@@ -352,7 +380,16 @@ export default function App() {
     setActiveFloor(target.floor);
     setSelectedRoomId(roomId);
     setSection('studio');
+    setTimeout(() => focusRoomIn3D(roomId), 120);
     showToast(`Applied flooring to ${target.label}`);
+  };
+
+  const handleOpenBrief = () => {
+    if (!manualSnapshot && capture3DRef.current) {
+      const autoUrl = capture3DRef.current();
+      if (autoUrl) setSnapshotUrl(autoUrl);
+    }
+    setBriefOpen(true);
   };
 
   const handleExportJson = () => {
@@ -376,6 +413,7 @@ export default function App() {
       setPlan(normalizePlan(parsed));
       setActiveFloor(0);
       setSelectedRoomId(null);
+      setCutawayMode('full');
       showToast('Backup JSON loaded');
     } catch {
       showToast('Could not read JSON file');
@@ -388,6 +426,8 @@ export default function App() {
     setActiveFloor(0);
     setSelectedRoomId(null);
     setSnapshotUrl(null);
+    setManualSnapshot(false);
+    setCutawayMode('full');
     showToast('Reset to starter template');
   };
 
@@ -401,6 +441,7 @@ export default function App() {
   return (
     <div className="studio-shell">
       <TopBar
+        section={section}
         title={plan.title}
         onTitleChange={(title) => updatePlan((c) => ({ ...c, title }), { skipHistory: true })}
         unitSystem={unitSystem}
@@ -419,10 +460,9 @@ export default function App() {
         onExportJson={handleExportJson}
         onImportJson={handleImportJson}
         onReset={handleReset}
-        onOpenBrief={() => setBriefOpen(true)}
+        onOpenBrief={handleOpenBrief}
       />
 
-      {/* Clean Studio Section Sub-Navigation */}
       <nav className="subnav" aria-label="Studio phases">
         <button
           id="nav-studio"
@@ -441,7 +481,9 @@ export default function App() {
         >
           <HardHat size={14} />
           <span>2. Build From Scratch (TN Guide)</span>
-          <span className="subnav-badge">{doneChecks}/{totalChecks}</span>
+          <span className="subnav-badge">
+            {doneChecks}/{totalChecks}
+          </span>
         </button>
         <button
           id="nav-interiors"
@@ -486,7 +528,7 @@ export default function App() {
                   setSelectedRoomId(null);
                 }}
                 selectedRoomId={selectedRoomId}
-                onSelectRoom={setSelectedRoomId}
+                onSelectRoom={handleSelectRoom}
                 onUpdateRoom={handleUpdateRoom}
                 onCommitHistory={commitHistory}
                 overlays={overlays}
@@ -500,9 +542,14 @@ export default function App() {
                 onUpdatePlot={handleUpdatePlot}
                 onCaptureSnapshot={(url) => {
                   setSnapshotUrl(url);
+                  setManualSnapshot(true);
                   showToast('3D snapshot attached to brief');
                 }}
                 selectedRoomId={selectedRoomId}
+                cutawayMode={cutawayMode}
+                onCutawayModeChange={setCutawayMode}
+                focusSignal={focusSignal}
+                captureRef={capture3DRef}
               />
             )}
           </div>
@@ -520,6 +567,9 @@ export default function App() {
             unitSystem={unitSystem}
             costTier={costTier}
             onCostTierChange={setCostTier}
+            autoFocus3D={autoFocus3D}
+            onToggleAutoFocus3D={setAutoFocus3D}
+            onFocusRoom3D={focusRoomIn3D}
           />
         </main>
       )}

@@ -15,6 +15,8 @@ export const ROOM_TYPES = [
     defaultFinish: 'vitrified_ivory',
     openToSky: false,
     semiOpen: false,
+    tnTip: 'Cross-ventilate opposite windows & keep 3\' clear walking paths from main teak door.',
+    minSizeNote: 'Comfort: ≥ 12\'×14\'',
   },
   {
     id: 'dining',
@@ -26,6 +28,8 @@ export const ROOM_TYPES = [
     defaultFinish: 'athangudi',
     openToSky: false,
     semiOpen: false,
+    tnTip: 'Link directly to kitchen & Mutram breeze; handmade Athangudi keeps feet cool.',
+    minSizeNote: 'Comfort: ≥ 9\'×10\'',
   },
   {
     id: 'pooja',
@@ -37,6 +41,8 @@ export const ROOM_TYPES = [
     defaultFinish: 'athangudi',
     openToSky: false,
     semiOpen: false,
+    tnTip: 'NE (Ishanya) catches calm morning light. Plan brass ventilation & stone oil-lamp niche.',
+    minSizeNote: 'Comfort: ≥ 4\'6"×5\'',
   },
   {
     id: 'mutram',
@@ -48,6 +54,8 @@ export const ROOM_TYPES = [
     defaultFinish: 'terracotta',
     openToSky: true,
     semiOpen: false,
+    tnTip: 'Open-to-sky stack effect cools interiors by 2–4°C; add monsoon floor drain & security grille.',
+    minSizeNote: 'Comfort: ≥ 6\'×6\'',
   },
   {
     id: 'thinnai',
@@ -59,6 +67,8 @@ export const ROOM_TYPES = [
     defaultFinish: 'terracotta',
     openToSky: false,
     semiOpen: true,
+    tnTip: 'Shaded verandah cuts glare & rain off the main teak door; raised plinth seating.',
+    minSizeNote: 'Comfort: ≥ 4\'6" depth',
   },
   {
     id: 'balcony',
@@ -70,6 +80,8 @@ export const ROOM_TYPES = [
     defaultFinish: 'kota_stone',
     openToSky: false,
     semiOpen: true,
+    tnTip: 'Use terracotta jaali/breeze blocks for airflow, privacy & West sun protection.',
+    minSizeNote: 'Comfort: ≥ 4\' depth',
   },
 
   // Private
@@ -83,6 +95,8 @@ export const ROOM_TYPES = [
     defaultFinish: 'teak_wood',
     openToSky: false,
     semiOpen: false,
+    tnTip: 'Place in SW (Nairutya) with deep chajja sunshades if West-facing; 2\' wardrobe niche.',
+    minSizeNote: 'NBC min: ≥ 10\'×11\'',
   },
   {
     id: 'bedroom',
@@ -94,17 +108,21 @@ export const ROOM_TYPES = [
     defaultFinish: 'vitrified_ivory',
     openToSky: false,
     semiOpen: false,
+    tnTip: 'Keep bed head away from direct door line; allow ≥ 2\'6" clearance around queen bed.',
+    minSizeNote: 'NBC min: ≥ 9\'6"×10\'',
   },
   {
     id: 'bath',
     label: 'Bathroom / Toilet',
     group: 'Private Rooms',
-    defaultW: 6,
-    defaultD: 8,
+    defaultW: 5,
+    defaultD: 7.5,
     fill: '#dcecef',
     defaultFinish: 'granite_black',
     openToSky: false,
     semiOpen: false,
+    tnTip: 'Split dry WC/vanity & wet shower with R10/R11 anti-skid tiles & WPC door frame.',
+    minSizeNote: 'Comfort: ≥ 5\'×7\'',
   },
 
   // Kitchen & Service
@@ -118,6 +136,8 @@ export const ROOM_TYPES = [
     defaultFinish: 'granite_black',
     openToSky: false,
     semiOpen: false,
+    tnTip: 'SE (Agni) zone with Black Galaxy granite, BWP IS:710 lower units & heavy-duty chimney.',
+    minSizeNote: 'Comfort: ≥ 8\'×10\'',
   },
   {
     id: 'kitchen_dry',
@@ -129,17 +149,21 @@ export const ROOM_TYPES = [
     defaultFinish: 'vitrified_ivory',
     openToSky: false,
     semiOpen: false,
+    tnTip: 'Great for open breakfast islands while heavy tadka/frying stays in enclosed wet kitchen.',
+    minSizeNote: 'Comfort: ≥ 8\'×8\'',
   },
   {
     id: 'utility',
     label: 'Utility / Wash',
     group: 'Kitchen & Service',
     defaultW: 6,
-    defaultD: 5,
+    defaultD: 4,
     fill: '#e7e7e2',
     defaultFinish: 'kota_stone',
     openToSky: false,
     semiOpen: true,
+    tnTip: 'Direct kitchen door for washing machine, wet grinder, sink & cylinder storage.',
+    minSizeNote: 'Comfort: ≥ 3\'6" depth',
   },
   {
     id: 'staircase',
@@ -151,6 +175,8 @@ export const ROOM_TYPES = [
     defaultFinish: 'granite_black',
     openToSky: false,
     semiOpen: false,
+    tnTip: 'Aim for 6"–6.5" riser, 10" tread, 3\'3" flight width & skylight window above landing.',
+    minSizeNote: 'Dog-leg: ≥ 7\'×10\'6"',
   },
   {
     id: 'porch',
@@ -162,17 +188,21 @@ export const ROOM_TYPES = [
     defaultFinish: 'kota_stone',
     openToSky: false,
     semiOpen: true,
+    tnTip: 'Include 32A EV charger conduit, 2-wheeler bay & slope ramp clear of street floods.',
+    minSizeNote: '1 SUV: ≥ 10\'×15\'',
   },
   {
     id: 'sump_rwh',
     label: 'Sump & RWH Pit',
     group: 'Kitchen & Service',
     defaultW: 6,
-    defaultD: 5,
+    defaultD: 4.5,
     fill: '#d5e6ed',
     defaultFinish: 'kota_stone',
     openToSky: true,
     semiOpen: false,
+    tnTip: 'Keep ≥ 10 ft away from septic tank. Route terrace downpipes via leaf filter into RWH pit.',
+    minSizeNote: '6k–12kL near gate',
   },
 ];
 

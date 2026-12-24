@@ -49,87 +49,84 @@ export default function BuildGuide({ checkedItems, onToggleCheck }) {
             </span>
           </div>
 
-          <svg viewBox="0 0 360 390" className="anatomy-svg" aria-label="House cross-section diagram">
+          <svg viewBox="0 0 360 348" className="anatomy-svg" aria-label="House cross-section diagram">
             {/* Sky backdrop */}
-            <rect x="0" y="0" width="360" height="315" fill="#f5efe3" rx="10" />
-            {/* Sun indicator */}
-            <circle cx="315" cy="40" r="18" fill="#f2c96b" opacity="0.85" />
-            <text x="315" y="43" textAnchor="middle" fontSize="8" fontWeight="700" fill="#6b4a0d" fontFamily="JetBrains Mono, monospace">
-              TN SUN
+            <rect x="0" y="0" width="360" height="278" fill="#f5efe3" rx="10" />
+            <circle cx="322" cy="30" r="15" fill="#f2c96b" opacity="0.88" />
+            <text x="322" y="33" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#6b4a0d" fontFamily="JetBrains Mono, monospace">
+              SUN
             </text>
 
-            {/* Layer 5: Roof, Cooling & Water */}
-            <g className={`anatomy-hit ${selectedLayerId === 'roof_water' ? 'active' : ''}`} onClick={() => setSelectedLayerId('roof_water')}>
-              <rect x="52" y="64" width="246" height="30" rx="3" fill="#2f664f" />
-              <rect x="238" y="34" width="34" height="30" rx="2" fill="#e6e2d8" stroke="#2f664f" strokeWidth="2" />
-              <text x="255" y="53" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#1e2420" fontFamily="JetBrains Mono, monospace">OHT</text>
-              <text x="148" y="83" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">
-                5. Cool-Roof, Waterproofing &amp; RWH
+            {/* Layer 7: Plaster, Paint & Handover (Top/Outer Finish Coat) */}
+            <g className={`anatomy-hit ${selectedLayerId === 'finishes' ? 'active' : ''}`} onClick={() => setSelectedLayerId('finishes')}>
+              <rect x="44" y="22" width="248" height="28" rx="3" fill="#b88635" />
+              <text x="168" y="40" textAnchor="middle" fontSize="9.8" fontWeight="700" fill="#fff">
+                7. Plastering, Putty, Paint &amp; Snag-List
               </text>
             </g>
 
-            {/* Layer 7: Plaster & Finishes (outer band) */}
-            <g className={`anatomy-hit ${selectedLayerId === 'finishes' ? 'active' : ''}`} onClick={() => setSelectedLayerId('finishes')}>
-              <rect x="46" y="94" width="258" height="30" rx="2" fill="#b88635" />
-              <text x="175" y="113" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">
-                7. Plastering, Putty, Paint &amp; Snag-List
+            {/* Layer 5: Roof, Cooling & Water */}
+            <g className={`anatomy-hit ${selectedLayerId === 'roof_water' ? 'active' : ''}`} onClick={() => setSelectedLayerId('roof_water')}>
+              <rect x="44" y="54" width="248" height="30" rx="2" fill="#2f664f" />
+              <rect x="296" y="44" width="36" height="40" rx="3" fill="#e6e2d8" stroke="#2f664f" strokeWidth="2" />
+              <text x="314" y="68" textAnchor="middle" fontSize="8" fontWeight="700" fill="#1e2420" fontFamily="JetBrains Mono, monospace">OHT</text>
+              <text x="168" y="73" textAnchor="middle" fontSize="9.8" fontWeight="700" fill="#fff">
+                5. Cool-Roof, Waterproofing &amp; RWH
               </text>
             </g>
 
             {/* Layer 6: MEP & Openings */}
             <g className={`anatomy-hit ${selectedLayerId === 'mep_openings' ? 'active' : ''}`} onClick={() => setSelectedLayerId('mep_openings')}>
-              <rect x="56" y="124" width="238" height="44" fill="#3c7e96" />
-              <rect x="64" y="133" width="22" height="24" rx="2" fill="#d8edf4" stroke="#fff" strokeWidth="1.5" />
-              <rect x="264" y="133" width="22" height="24" rx="2" fill="#d8edf4" stroke="#fff" strokeWidth="1.5" />
-              <text x="175" y="149" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">
+              <rect x="52" y="88" width="232" height="38" fill="#3c7e96" />
+              <rect x="60" y="96" width="22" height="22" rx="2" fill="#d8edf4" stroke="#fff" strokeWidth="1.5" />
+              <rect x="254" y="96" width="22" height="22" rx="2" fill="#d8edf4" stroke="#fff" strokeWidth="1.5" />
+              <text x="168" y="111" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">
                 6. CPVC · 3-Phase EB · Windows
               </text>
             </g>
 
             {/* Layer 4: Walls & Masonry */}
             <g className={`anatomy-hit ${selectedLayerId === 'walls' ? 'active' : ''}`} onClick={() => setSelectedLayerId('walls')}>
-              <rect x="56" y="168" width="238" height="50" fill="#b85032" />
-              <line x1="56" y1="184" x2="294" y2="184" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
-              <line x1="56" y1="201" x2="294" y2="201" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
-              <text x="175" y="197" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#fff">
+              <rect x="52" y="130" width="232" height="44" fill="#b85032" />
+              <line x1="52" y1="145" x2="284" y2="145" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+              <line x1="52" y1="160" x2="284" y2="160" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+              <text x="168" y="156" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">
                 4. Walls: AAC vs Red Brick (9&quot; / 4.5&quot;)
               </text>
             </g>
 
             {/* Layer 3: RCC Structural Frame */}
             <g className={`anatomy-hit ${selectedLayerId === 'rcc_frame' ? 'active' : ''}`} onClick={() => setSelectedLayerId('rcc_frame')}>
-              <rect x="46" y="218" width="258" height="34" fill="#5e6461" />
-              <rect x="64" y="94" width="12" height="158" fill="#5e6461" opacity="0.55" />
-              <rect x="274" y="94" width="12" height="158" fill="#5e6461" opacity="0.55" />
-              <text x="175" y="239" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">
+              <rect x="44" y="178" width="248" height="34" fill="#5e6461" />
+              <text x="168" y="199" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">
                 3. RCC Frame · Fe500D · OPC/PPC
               </text>
             </g>
 
             {/* Ground Line */}
-            <line x1="0" y1="262" x2="360" y2="262" stroke="#2f664f" strokeWidth="3" />
-            <text x="12" y="257" fontSize="7.5" fontWeight="700" fill="#2f664f" fontFamily="JetBrains Mono, monospace">
-              ROAD / GROUND LEVEL
+            <line x1="0" y1="218" x2="360" y2="218" stroke="#2f664f" strokeWidth="3" />
+            <text x="8" y="213" fontSize="7" fontWeight="700" fill="#2f664f" fontFamily="JetBrains Mono, monospace">
+              ROAD LEVEL
             </text>
 
             {/* Layer 2: Foundation & Plinth */}
             <g className={`anatomy-hit ${selectedLayerId === 'foundation' ? 'active' : ''}`} onClick={() => setSelectedLayerId('foundation')}>
-              <rect x="42" y="252" width="266" height="54" rx="2" fill="#735a42" />
-              <rect x="70" y="306" width="52" height="18" fill="#5c4733" />
-              <rect x="228" y="306" width="52" height="18" fill="#5c4733" />
-              <text x="175" y="283" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">
+              <rect x="40" y="222" width="256" height="44" rx="2" fill="#735a42" />
+              <rect x="64" y="266" width="48" height="14" fill="#5c4733" />
+              <rect x="224" y="266" width="48" height="14" fill="#5c4733" />
+              <text x="168" y="248" textAnchor="middle" fontSize="9.8" fontWeight="700" fill="#fff">
                 2. Plinth, Footing, Anti-Termite &amp; DPC
               </text>
             </g>
 
             {/* Layer 1: Soil, Land & Legal */}
             <g className={`anatomy-hit ${selectedLayerId === 'land_legal' ? 'active' : ''}`} onClick={() => setSelectedLayerId('land_legal')}>
-              <rect x="0" y="324" width="360" height="66" rx="10" fill="#8f6c49" />
-              <text x="180" y="355" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#fff">
+              <rect x="0" y="284" width="360" height="60" rx="10" fill="#8f6c49" />
+              <text x="180" y="311" textAnchor="middle" fontSize="10.2" fontWeight="700" fill="#fff">
                 1. Soil Test · Patta / FMB / EC · DTCP / CMDA
               </text>
-              <text x="180" y="372" textAnchor="middle" fontSize="8.5" fill="rgba(255,255,255,0.85)" fontFamily="JetBrains Mono, monospace">
-                Start Here Before Drawing Line 1
+              <text x="180" y="328" textAnchor="middle" fontSize="8.2" fill="rgba(255,255,255,0.88)" fontFamily="JetBrains Mono, monospace">
+                Verify Before Drawing Line 1
               </text>
             </g>
           </svg>

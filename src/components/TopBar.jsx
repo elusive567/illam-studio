@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import {
   Home,
   Columns2,
@@ -10,10 +10,13 @@ import {
   Upload,
   FileText,
   RotateCcw,
+  ChevronDown,
+  FolderOpen,
 } from 'lucide-react';
 import { TEMPLATES } from '../data/templates';
 
 export default function TopBar({
+  section = 'studio',
   title,
   onTitleChange,
   unitSystem,
@@ -32,16 +35,27 @@ export default function TopBar({
   onOpenBrief,
 }) {
   const fileInputRef = useRef(null);
+  const menuRef = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const isStudio = section === 'studio';
+
+  useEffect(() => {
+    const close = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    };
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, []);
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
-      onImportJson(reader.result);
-    };
+    reader.onload = () => onImportJson(reader.result);
     reader.readAsText(file);
     e.target.value = '';
+    setMenuOpen(false);
   };
 
   return (
@@ -53,7 +67,7 @@ export default function TopBar({
           </div>
           <div>
             <div className="brand-title">Illam Studio</div>
-            <span className="brand-sub">Tamil Nadu · 2D/3D</span>
+            <span className="brand-sub">Tamil Nadu · Home Lab</span>
           </div>
         </div>
 
@@ -65,141 +79,168 @@ export default function TopBar({
           onChange={(e) => onTitleChange(e.target.value)}
           aria-label="Project title"
           placeholder="Name your home project"
+          title={title}
         />
 
-        <select
-          id="template-select"
-          className="template-select"
-          value={templateId}
-          onChange={(e) => onSelectTemplate(e.target.value)}
-          aria-label="Load starter template"
-        >
-          {TEMPLATES.map((tpl) => (
-            <option key={tpl.id} value={tpl.id}>
-              {tpl.name}
-            </option>
-          ))}
-        </select>
+        {isStudio && (
+          <select
+            id="template-select"
+            className="template-select"
+            value={templateId}
+            onChange={(e) => onSelectTemplate(e.target.value)}
+            aria-label="Load starter template"
+            title="Switch starter model house"
+          >
+            {TEMPLATES.map((tpl) => (
+              <option key={tpl.id} value={tpl.id}>
+                {tpl.name}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
-      <div className="topbar-center">
-        <div className="segmented" role="group" aria-label="Unit system">
-          <button
-            id="unit-indian-btn"
-            type="button"
-            className={`seg-btn ${unitSystem === 'indian' ? 'active' : ''}`}
-            onClick={() => onUnitSystemChange('indian')}
-            title="Indian Units: Feet, Inches, Sq.Ft, Cents, Grounds"
-          >
-            ft&apos; in&quot; · Cents
-          </button>
-          <button
-            id="unit-metric-btn"
-            type="button"
-            className={`seg-btn ${unitSystem === 'metric' ? 'active' : ''}`}
-            onClick={() => onUnitSystemChange('metric')}
-            title="Metric Units: Meters & Sq.M (for CMDA/DTCP filings)"
-          >
-            m · sq.m
-          </button>
-        </div>
+      {isStudio && (
+        <div className="topbar-center">
+          <div className="segmented" role="group" aria-label="Unit system">
+            <button
+              id="unit-indian-btn"
+              type="button"
+              className={`seg-btn ${unitSystem === 'indian' ? 'active' : ''}`}
+              onClick={() => onUnitSystemChange('indian')}
+              title="Indian Units: Feet, Inches, Sq.Ft, Cents, Grounds"
+            >
+              ft&apos; in&quot;
+            </button>
+            <button
+              id="unit-metric-btn"
+              type="button"
+              className={`seg-btn ${unitSystem === 'metric' ? 'active' : ''}`}
+              onClick={() => onUnitSystemChange('metric')}
+              title="Metric Units: Meters & Sq.M (for CMDA/DTCP filings)"
+            >
+              m · sq.m
+            </button>
+          </div>
 
-        <div className="segmented" role="group" aria-label="Viewport layout">
-          <button
-            id="view-split-btn"
-            type="button"
-            className={`seg-btn ${viewMode === 'split' ? 'active' : ''}`}
-            onClick={() => onViewModeChange('split')}
-          >
-            <Columns2 size={13} />
-            Split
-          </button>
-          <button
-            id="view-2d-btn"
-            type="button"
-            className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
-            onClick={() => onViewModeChange('2d')}
-          >
-            <Square size={12} />
-            2D Plan
-          </button>
-          <button
-            id="view-3d-btn"
-            type="button"
-            className={`seg-btn ${viewMode === '3d' ? 'active' : ''}`}
-            onClick={() => onViewModeChange('3d')}
-          >
-            <Box size={13} />
-            3D View
-          </button>
+          <div className="segmented" role="group" aria-label="Viewport layout">
+            <button
+              id="view-split-btn"
+              type="button"
+              className={`seg-btn ${viewMode === 'split' ? 'active' : ''}`}
+              onClick={() => onViewModeChange('split')}
+            >
+              <Columns2 size={13} />
+              Split
+            </button>
+            <button
+              id="view-2d-btn"
+              type="button"
+              className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
+              onClick={() => onViewModeChange('2d')}
+            >
+              <Square size={12} />
+              2D
+            </button>
+            <button
+              id="view-3d-btn"
+              type="button"
+              className={`seg-btn ${viewMode === '3d' ? 'active' : ''}`}
+              onClick={() => onViewModeChange('3d')}
+            >
+              <Box size={13} />
+              3D
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="topbar-right">
-        <button
-          id="undo-btn"
-          type="button"
-          className="btn btn-ghost btn-icon"
-          onClick={onUndo}
-          disabled={!canUndo}
-          title="Undo (Ctrl+Z)"
-          aria-label="Undo"
-        >
-          <Undo2 size={15} />
-        </button>
-        <button
-          id="redo-btn"
-          type="button"
-          className="btn btn-ghost btn-icon"
-          onClick={onRedo}
-          disabled={!canRedo}
-          title="Redo (Ctrl+Y)"
-          aria-label="Redo"
-        >
-          <Redo2 size={15} />
-        </button>
+        {isStudio && (
+          <>
+            <button
+              id="undo-btn"
+              type="button"
+              className="btn btn-ghost btn-icon"
+              onClick={onUndo}
+              disabled={!canUndo}
+              title="Undo (Ctrl+Z)"
+              aria-label="Undo"
+            >
+              <Undo2 size={15} />
+            </button>
+            <button
+              id="redo-btn"
+              type="button"
+              className="btn btn-ghost btn-icon"
+              onClick={onRedo}
+              disabled={!canRedo}
+              title="Redo (Ctrl+Y)"
+              aria-label="Redo"
+            >
+              <Redo2 size={15} />
+            </button>
+          </>
+        )}
 
-        <button
-          id="export-json-btn"
-          type="button"
-          className="btn btn-icon"
-          onClick={onExportJson}
-          title="Export backup JSON"
-          aria-label="Export JSON"
-        >
-          <Download size={14} />
-        </button>
-        <button
-          id="import-json-btn"
-          type="button"
-          className="btn btn-icon"
-          onClick={() => fileInputRef.current?.click()}
-          title="Import backup JSON"
-          aria-label="Import JSON"
-        >
-          <Upload size={14} />
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="application/json"
-          style={{ display: 'none' }}
-          onChange={handleFileChange}
-        />
+        <div className="dropdown-wrap" ref={menuRef}>
+          <button
+            id="file-menu-btn"
+            type="button"
+            className="btn btn-sm"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-expanded={menuOpen}
+          >
+            <FolderOpen size={13} />
+            File
+            <ChevronDown size={12} />
+          </button>
+          {menuOpen && (
+            <div className="dropdown-menu" role="menu">
+              <button
+                id="export-json-btn"
+                type="button"
+                className="dropdown-item"
+                onClick={() => {
+                  onExportJson();
+                  setMenuOpen(false);
+                }}
+              >
+                <Download size={13} /> Export Backup JSON
+              </button>
+              <button
+                id="import-json-btn"
+                type="button"
+                className="dropdown-item"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload size={13} /> Import Backup JSON
+              </button>
+              <div className="dropdown-divider" />
+              <button
+                id="reset-plan-btn"
+                type="button"
+                className="dropdown-item danger"
+                onClick={() => {
+                  onReset();
+                  setMenuOpen(false);
+                }}
+              >
+                <RotateCcw size={13} /> Reset Current Template
+              </button>
+            </div>
+          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json"
+            style={{ display: 'none' }}
+            onChange={handleFileChange}
+          />
+        </div>
 
-        <button
-          id="reset-plan-btn"
-          type="button"
-          className="btn btn-ghost btn-icon"
-          onClick={onReset}
-          title="Reset current template"
-          aria-label="Reset plan"
-        >
-          <RotateCcw size={14} />
-        </button>
-
-        <button id="open-brief-btn" type="button" className="btn btn-primary" onClick={onOpenBrief}>
-          <FileText size={14} />
+        <button id="open-brief-btn" type="button" className="btn btn-primary btn-sm" onClick={onOpenBrief}>
+          <FileText size={13} />
           Architect Brief
         </button>
       </div>

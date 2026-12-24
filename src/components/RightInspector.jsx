@@ -9,9 +9,11 @@ import {
   Info,
   IndianRupee,
 } from 'lucide-react';
+import RoomVisualCard from './RoomVisualCard';
 import { FLOOR_FINISHES, ROOM_TYPES, FURNITURE_MAP } from '../data/catalog';
 import {
   COST_TIERS,
+  M_PER_FT,
   calculatePlanMetrics,
   evaluateDesignChecks,
   formatArea,
@@ -20,6 +22,8 @@ import {
   getFloorShortLabel,
   canvasEdgeToCompass,
 } from '../utils/units';
+
+const EDGE_SHORT = { N: 'Top', S: 'Bot', E: 'Right', W: 'Left' };
 
 export default function RightInspector({
   plan,
@@ -34,14 +38,22 @@ export default function RightInspector({
   unitSystem,
   costTier,
   onCostTierChange,
+  autoFocus3D,
+  onToggleAutoFocus3D,
+  onFocusRoom3D,
 }) {
   const metrics = calculatePlanMetrics(plan, costTier);
   const checks = evaluateDesignChecks(plan);
 
+  const isMetric = unitSystem === 'metric';
+  const toDisplayVal = (ft) => (isMetric ? Number((ft * M_PER_FT).toFixed(2)) : ft);
+  const fromDisplayVal = (val) => (isMetric ? Number((val / M_PER_FT).toFixed(2)) : val);
+  const unitSuffix = isMetric ? 'm' : 'ft';
+
   return (
     <aside className="rail rail-right" aria-label="Inspector and Indian metrics">
       <div className="rail-scroll">
-        {/* Selected Room Inspector */}
+        {/* Selected Room Inspector + Room-by-Room Visual Card */}
         {selectedRoom && (
           <div className="panel-section">
             <div className="section-label">
@@ -56,6 +68,16 @@ export default function RightInspector({
                 <X size={13} />
               </button>
             </div>
+
+            {/* Room-by-Room Visual Preview Card */}
+            <RoomVisualCard
+              room={selectedRoom}
+              wallFinishId={plan.plot.wallFinish}
+              unitSystem={unitSystem}
+              autoFocus3D={autoFocus3D}
+              onToggleAutoFocus={onToggleAutoFocus3D}
+              onFocusNow={() => onFocusRoom3D?.(selectedRoom.id)}
+            />
 
             <div className="field">
               <label htmlFor="room-label-input">Room Name</label>
@@ -86,52 +108,52 @@ export default function RightInspector({
 
             <div className="field-grid-4">
               <div className="field">
-                <label>X (ft)</label>
+                <label>X ({unitSuffix})</label>
                 <input
                   className="input input-mono"
                   type="number"
-                  step="0.5"
-                  value={selectedRoom.x}
+                  step={isMetric ? '0.1' : '0.5'}
+                  value={toDisplayVal(selectedRoom.x)}
                   onChange={(e) =>
-                    onUpdateRoom(selectedRoom.id, { x: Math.max(0, Number(e.target.value) || 0) })
+                    onUpdateRoom(selectedRoom.id, { x: Math.max(0, fromDisplayVal(Number(e.target.value) || 0)) })
                   }
                 />
               </div>
               <div className="field">
-                <label>Y (ft)</label>
+                <label>Y ({unitSuffix})</label>
                 <input
                   className="input input-mono"
                   type="number"
-                  step="0.5"
-                  value={selectedRoom.y}
+                  step={isMetric ? '0.1' : '0.5'}
+                  value={toDisplayVal(selectedRoom.y)}
                   onChange={(e) =>
-                    onUpdateRoom(selectedRoom.id, { y: Math.max(0, Number(e.target.value) || 0) })
+                    onUpdateRoom(selectedRoom.id, { y: Math.max(0, fromDisplayVal(Number(e.target.value) || 0)) })
                   }
                 />
               </div>
               <div className="field">
-                <label>W (ft)</label>
+                <label>W ({unitSuffix})</label>
                 <input
                   className="input input-mono"
                   type="number"
-                  min="3"
-                  step="0.5"
-                  value={selectedRoom.w}
+                  min={isMetric ? '0.9' : '3'}
+                  step={isMetric ? '0.1' : '0.5'}
+                  value={toDisplayVal(selectedRoom.w)}
                   onChange={(e) =>
-                    onUpdateRoom(selectedRoom.id, { w: Math.max(3, Number(e.target.value) || 3) })
+                    onUpdateRoom(selectedRoom.id, { w: Math.max(3, fromDisplayVal(Number(e.target.value) || 3)) })
                   }
                 />
               </div>
               <div className="field">
-                <label>D (ft)</label>
+                <label>D ({unitSuffix})</label>
                 <input
                   className="input input-mono"
                   type="number"
-                  min="3"
-                  step="0.5"
-                  value={selectedRoom.d}
+                  min={isMetric ? '0.9' : '3'}
+                  step={isMetric ? '0.1' : '0.5'}
+                  value={toDisplayVal(selectedRoom.d)}
                   onChange={(e) =>
-                    onUpdateRoom(selectedRoom.id, { d: Math.max(3, Number(e.target.value) || 3) })
+                    onUpdateRoom(selectedRoom.id, { d: Math.max(3, fromDisplayVal(Number(e.target.value) || 3)) })
                   }
                 />
               </div>
@@ -161,7 +183,7 @@ export default function RightInspector({
             </div>
 
             <div className="field">
-              <label>Indian Flooring (live 3D preview)</label>
+              <label>Indian Flooring (live 3D + preview)</label>
               <div className="swatch-grid">
                 {FLOOR_FINISHES.map((ff) => (
                   <button
@@ -186,7 +208,7 @@ export default function RightInspector({
                     <div className="item-chip" key={op.id}>
                       <span>
                         <strong style={{ textTransform: 'capitalize' }}>{op.kind}</strong> ·{' '}
-                        {canvasEdgeToCompass(op.wall, plan.plot.roadFacing)} wall ·{' '}
+                        {EDGE_SHORT[op.wall]} ({canvasEdgeToCompass(op.wall, plan.plot.roadFacing)}) ·{' '}
                         <span className="mono">{formatLengthShort(op.width, unitSystem)}</span>
                       </span>
                       <button
@@ -252,18 +274,10 @@ export default function RightInspector({
             </div>
 
             <div className="field-grid">
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => onDuplicateRoom(selectedRoom.id)}
-              >
+              <button type="button" className="btn btn-sm" onClick={() => onDuplicateRoom(selectedRoom.id)}>
                 <Copy size={12} /> Duplicate
               </button>
-              <button
-                type="button"
-                className="btn btn-sm btn-danger"
-                onClick={() => onDeleteRoom(selectedRoom.id)}
-              >
+              <button type="button" className="btn btn-sm btn-danger" onClick={() => onDeleteRoom(selectedRoom.id)}>
                 <Trash2 size={12} /> Delete
               </button>
             </div>
@@ -274,7 +288,7 @@ export default function RightInspector({
         <div className="panel-section">
           <div className="section-label">
             <span>Plot &amp; Architect Area Summary</span>
-            <span className="mono">{plan.plot.roadWidthFt || 30}&apos; Rd</span>
+            <span className="mono">{formatLengthShort(plan.plot.roadWidthFt || 30, unitSystem)} Rd</span>
           </div>
           <div className="metrics-primary">
             <div className="metric-hero">
@@ -335,7 +349,9 @@ export default function RightInspector({
               ))}
             </div>
             <div style={{ fontSize: 10, color: 'var(--ink-muted)' }}>
-              TNCDBR 2019 ({plan.plot.roadWidthFt || 30}&apos; road): {metrics.permittedFsiNote} · Plinth {plan.plot.plinthHeightFt || 2.5}&apos; · ~{metrics.requiredRisers} stair risers/floor
+              TNCDBR 2019 ({formatLengthShort(plan.plot.roadWidthFt || 30, unitSystem)} road): {metrics.permittedFsiNote} · Plinth{' '}
+              {formatLengthShort(plan.plot.plinthHeightFt || 2.5, unitSystem)}
+              {plan.plot.floors > 1 ? ` · ~${metrics.requiredRisers} stair risers/floor` : ' · Single Floor (G)'}
             </div>
           </div>
         </div>
@@ -347,7 +363,7 @@ export default function RightInspector({
               <IndianRupee size={11} /> TN Turnkey Budget
             </span>
             <span className="mono">
-              {unitSystem === 'metric'
+              {isMetric
                 ? `₹${Math.round(metrics.tier.ratePerSqft * 10.7639).toLocaleString('en-IN')}/sq.m`
                 : `₹${metrics.tier.ratePerSqft.toLocaleString('en-IN')}/sq.ft`}
             </span>
