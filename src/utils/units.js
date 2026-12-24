@@ -62,6 +62,7 @@ export const DEFAULT_SITE_BRIEF = {
   twoWheelers: 2,
   solarReady: true,
   evCharger: true,
+  approvalBody: 'cmda',
   priorityNotes: '',
 };
 
@@ -332,12 +333,10 @@ export function calculatePlanMetrics(plan, tierId = 'standard') {
   const openPct = Math.max(0, Math.min(100, (openAreaGround / plotArea) * 100));
 
   const permittedFsiNote =
-    roadWidthFt >= 30
-      ? 'Up to 2.0'
-      : roadWidthFt >= 20
-      ? 'Typically 1.5–2.0'
-      : 'Limited (<1.5 / verify local body)';
-  const recommendedMaxFsi = roadWidthFt >= 30 ? 2.0 : roadWidthFt >= 20 ? 1.75 : 1.5;
+    roadWidthFt >= 20
+      ? 'Up to 2.0 (≤12m ht, min setbacks)'
+      : 'Verify local body (narrow road <20\')';
+  const recommendedMaxFsi = roadWidthFt >= 20 ? 2.0 : 1.5;
 
   const tier = COST_TIERS[tierId] || COST_TIERS.standard;
   const effectiveRatePerSqft = Math.round(tier.ratePerSqft * cityMeta.multiplier);

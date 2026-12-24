@@ -1739,6 +1739,133 @@ button {
   background: var(--accent-terracotta-soft);
 }
 
+.wizard-modal {
+  max-width: 720px;
+}
+
+.wizard-step-pill {
+  cursor: pointer;
+}
+
+.field-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.2fr;
+  gap: 8px;
+  align-items: end;
+}
+
+.hint-box-warn {
+  background: #fdf2f0;
+  border-color: rgba(168, 50, 38, 0.3);
+  color: #7d241b;
+}
+
+.wiz-inline-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: #fef7ea;
+  border: 1px solid rgba(184, 134, 53, 0.4);
+  color: #6b4b12;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.wiz-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-warm);
+  border: 1px solid var(--border-hairline);
+}
+
+.wiz-chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.wiz-car-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.wiz-summary-grid {
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 0;
+}
+
+.wiz-cost-split {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, #faf6ee 0%, #f4ecdd 100%);
+  border: 1px solid #e2d4b8;
+}
+
+.wiz-cost-split > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.wiz-cost-split span {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+}
+
+.wiz-cost-split strong {
+  font-size: 13px;
+  color: var(--ink-primary);
+}
+
+.wiz-tech-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wiz-tech-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 11.5px;
+  line-height: 1.38;
+}
+
+.wiz-tech-row.ok {
+  background: rgba(58, 107, 79, 0.09);
+  border: 1px solid rgba(58, 107, 79, 0.25);
+  color: var(--ink-primary);
+}
+
+.wiz-tech-row.warn {
+  background: #fdf2f0;
+  border: 1px solid rgba(168, 50, 38, 0.28);
+  color: #7d241b;
+}
+
 /* Saved Plans Compare Modal */
 .save-plan-bar {
   display: flex;
@@ -1771,8 +1898,14 @@ button {
 
 @media (max-width: 720px) {
   .wizard-card-row,
-  .wizard-style-grid {
+  .wizard-style-grid,
+  .field-grid-3,
+  .wiz-cost-split,
+  .wiz-summary-grid {
     grid-template-columns: 1fr;
+  }
+  .wiz-car-pills {
+    margin-left: 0;
   }
 }
 
