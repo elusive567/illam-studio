@@ -241,18 +241,18 @@ export function calculateMaterialBoq(plan, metrics, overrides = {}) {
     {
       id: 'cement',
       name: 'Cement (50 kg bags)',
-      note: 'PPC for masonry/plaster, OPC 53 for RCC',
+      note: 'Incl. 28% GST · PPC for masonry/plaster, OPC 53 for RCC',
       qty: Math.round(builtUp * 0.42),
       unit: 'Bags',
-      rates: { basic: 365, standard: 410, premium: 455 },
+      rates: { basic: 345, standard: 380, premium: 420 },
     },
     {
       id: 'steel',
       name: 'TMT Steel (Fe500D / 550D)',
-      note: 'Use CRS grade in coastal Chennai/ECR',
+      note: 'Dec 2026 TN delivered · use CRS grade in coastal Chennai/ECR',
       qty: Math.round(builtUp * 3.8),
       unit: 'kg',
-      rates: { basic: 64, standard: 72, premium: 84 },
+      rates: { basic: 54, standard: 62, premium: 72 },
     },
     {
       id: 'masonry',
@@ -264,27 +264,27 @@ export function calculateMaterialBoq(plan, metrics, overrides = {}) {
     },
     {
       id: 'sand',
-      name: 'Washed M-Sand (IS:383)',
-      note: 'Plastering & concrete fine aggregate',
+      name: 'Washed M-Sand & P-Sand (IS:383)',
+      note: 'Double-washed M-Sand (RCC/masonry) & P-Sand (plastering)',
       qty: Math.round(builtUp * 1.8),
       unit: 'CFT',
-      rates: { basic: 44, standard: 52, premium: 62 },
+      rates: { basic: 50, standard: 58, premium: 68 },
     },
     {
       id: 'aggregate',
-      name: '20mm / 12mm Blue Metal',
-      note: 'Angular coarse aggregate for RCC',
+      name: '20mm / 12mm Blue Metal (Jelly)',
+      note: 'Delivered crushed granite coarse aggregate for RCC',
       qty: Math.round(builtUp * 1.35),
       unit: 'CFT',
-      rates: { basic: 34, standard: 40, premium: 46 },
+      rates: { basic: 40, standard: 46, premium: 52 },
     },
     {
       id: 'flooring',
-      name: 'Flooring & Skirting (+5% waste)',
-      note: 'Based on carpet area',
+      name: 'Flooring & Skirting (Material + Laying)',
+      note: 'Carpet area + 5% waste · incl. laying mortar/adhesive & epoxy grout',
       qty: Math.round(carpet * 1.05),
       unit: 'sq.ft',
-      rates: { basic: 65, standard: 110, premium: 185 },
+      rates: { basic: 95, standard: 145, premium: 225 },
     },
     {
       id: 'interior_paint',
@@ -530,7 +530,7 @@ export function calculateRoomInteriorCost(
     breakdown.push(
       { label: `Modular Cabinets (${(cfg.core || 'bwp').toUpperCase()} + ${cfg.finish || 'laminate'})`, amount: cabinetCost },
       { label: `${cfg.countertop === 'quartz' ? 'Engineered Quartz' : 'Black Galaxy Granite'} Counter`, amount: counterCost },
-      { label: 'SS 304 Sink, Chimney & Soft-Close Hardware', amount: hardwareCost }
+      { label: 'SS 304 Sink & Soft-Close Hardware (Hettich/Hafele)', amount: hardwareCost }
     );
     if (cfg.tallPantry) {
       breakdown.push({ label: 'Tall Pantry Unit + Loft Cabinets', amount: Math.round(38000 * cityMultiplier) });
@@ -652,3 +652,52 @@ export function calculateWholeHomeInteriors(
   const total = byRoom.reduce((sum, r) => sum + r.total, 0);
   return { total, roomCount: byRoom.length, byRoom };
 }
+
+/**
+ * Dec 2026 Tamil Nadu standalone external site works & statutory approval ranges
+ * covered by the +15% Site Works, Approvals & Professional Fees reserve.
+ */
+export const SITE_WORKS_BENCHMARKS = [
+  {
+    id: 'borewell',
+    item: 'Borewell Drilling + Submersible Motor (150–300 ft)',
+    rangeLabel: '₹90,000–₹1,25,000',
+    note: 'Depth & casing vary heavily across Chennai, Coimbatore & Madurai aquifers',
+  },
+  {
+    id: 'sump',
+    item: 'Underground RCC Sump (8,000–12,000 L)',
+    rangeLabel: '₹55,000–₹1,10,000',
+    note: 'Keep ≥ 10 ft away from septic tank; apply waterproof coat inside',
+  },
+  {
+    id: 'septic',
+    item: 'Septic Tank / Bio-STP (where no UGD sewer)',
+    rangeLabel: '₹40,000–₹65,000',
+    note: 'Verify Panchayat / Corporation underground drainage availability first',
+  },
+  {
+    id: 'compound',
+    item: 'Compound Wall + Gate (5\'–6\' height)',
+    rangeLabel: '₹1,100–₹1,450 / rft',
+    kind: 'perimeter',
+    minPerRft: 1100,
+    maxPerRft: 1450,
+    note: 'Estimated from plot perimeter (excluding main MS/teak gate upgrade)',
+  },
+  {
+    id: 'approval',
+    item: 'CMDA / DTCP Plan Approval & License Fees',
+    rangeLabel: '₹45–₹100 / sq.ft',
+    kind: 'builtup',
+    minPerSqft: 45,
+    maxPerSqft: 100,
+    note: 'Higher in prime GCC/CMDA zones; lower in DTCP/Panchayat layouts',
+  },
+  {
+    id: 'eb',
+    item: 'TNPDCL (TANGEDCO) Temp + 3-Phase EB Connection',
+    rangeLabel: '₹35,000–₹65,000',
+    note: 'Covers construction temp supply + permanent 5–10 kW 3-phase service',
+  },
+];

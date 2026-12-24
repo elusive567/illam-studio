@@ -4,6 +4,7 @@ import {
   BRAND_MATRIX,
   EXTERIOR_PAINT_OPTIONS,
   MASONRY_TYPES,
+  SITE_WORKS_BENCHMARKS,
   STAGE_CASHFLOW,
   TERRACE_COATING_OPTIONS,
   calculateExteriorMaintenancePlan,
@@ -185,10 +186,15 @@ export default function BoqEstimator({
           {/* UltraTech-Style Interactive BOQ Table */}
           <div className="guide-section-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
-              <h2 className="section-title" style={{ margin: 0 }}>
-                <Calculator size={15} style={{ verticalAlign: -2, marginRight: 6 }} />
-                Itemized Material Quantity &amp; BOQ Estimate
-              </h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <h2 className="section-title" style={{ margin: 0 }}>
+                  <Calculator size={15} style={{ verticalAlign: -2, marginRight: 6 }} />
+                  Itemized Material Quantity &amp; BOQ Estimate
+                </h2>
+                <span className="pane-badge pane-badge-palm" id="boq-rate-date-badge">
+                  Dec 2026 TN Market Rates
+                </span>
+              </div>
               {Object.keys(boqOverrides).length > 0 && (
                 <button type="button" className="btn btn-sm" onClick={onResetBoqOverrides}>
                   <RotateCcw size={12} /> Reset Row Grades
@@ -271,6 +277,57 @@ export default function BoqEstimator({
                       {formatINR(boq.grandTotal + wholeHomeInteriors.total)}
                     </td>
                   </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Itemized +15% External Site Works & Approvals Reference */}
+          <div className="guide-section-card" id="site-works-breakdown">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+              <div>
+                <h2 className="section-title" style={{ margin: 0 }}>
+                  What the +15% Site Works &amp; Approvals Reserve Covers ({formatINR(boq.siteFees)})
+                </h2>
+                <p style={{ margin: '3px 0 0', fontSize: 11.5, color: 'var(--ink-secondary)' }}>
+                  Dec 2026 Tamil Nadu standalone ranges scaled to your{' '}
+                  <strong>{plan.plot.width}&apos; × {plan.plot.depth}&apos;</strong> plot (
+                  <span className="mono">{Math.round(2 * ((plan.plot.width || 0) + (plan.plot.depth || 0)))} rft</span>{' '}
+                  perimeter) &amp; <span className="mono">{metrics.totalBuiltUp.toLocaleString('en-IN')} sq.ft</span> built-up.
+                </p>
+              </div>
+            </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="brief-table">
+                <thead>
+                  <tr>
+                    <th>External / Statutory Item</th>
+                    <th>2026 TN Unit Rate / Range</th>
+                    <th style={{ textAlign: 'right' }}>For Your Plot (Indicative)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SITE_WORKS_BENCHMARKS.map((sw) => {
+                    const perimeterRft = Math.round(2 * ((plan.plot.width || 0) + (plan.plot.depth || 0)));
+                    let plotRange = sw.rangeLabel;
+                    if (sw.kind === 'perimeter') {
+                      plotRange = `${formatINR(perimeterRft * sw.minPerRft)}–${formatINR(perimeterRft * sw.maxPerRft)}`;
+                    } else if (sw.kind === 'builtup') {
+                      plotRange = `${formatINR(metrics.totalBuiltUp * sw.minPerSqft)}–${formatINR(metrics.totalBuiltUp * sw.maxPerSqft)}`;
+                    }
+                    return (
+                      <tr key={sw.id}>
+                        <td>
+                          <strong>{sw.item}</strong>
+                          <div style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>{sw.note}</div>
+                        </td>
+                        <td className="mono">{sw.rangeLabel}</td>
+                        <td className="mono" style={{ textAlign: 'right', fontWeight: 600 }}>
+                          {plotRange}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

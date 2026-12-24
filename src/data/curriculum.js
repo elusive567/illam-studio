@@ -124,7 +124,7 @@ export const HOUSE_LAYERS = [
       { name: 'Waterproofing Coat', spec: 'Elastomeric/cementitious coat (Dr. Fixit / Fosroc) — pond test 48 hrs' },
       { name: 'Weathering Course', spec: 'Lime-brick-bat coba sloped 1:80 toward rainwater downpipes' },
       { name: 'Cool-Roof Finish', spec: 'White SRI ceramic tiles or pressed Mangalore clay tiles' },
-      { name: 'Underground Sump', spec: '6,000–12,000L RCC tank near gate (away from septic tank ≥ 10 ft)' },
+      { name: 'Underground Sump', spec: '6,000–12,000L RCC tank near gate (away from septic tank ≥ 10 ft · ~₹55k–₹1.1L)' },
       { name: 'TN Mandatory RWH Pit', spec: 'Recharge well/percolation pit fed from roof downpipes' },
     ],
     checklist: [
