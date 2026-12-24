@@ -101,7 +101,10 @@ export default function ArchitectBriefModal({
               <div className="brief-stat-label">Est. Budget ({metrics.tier.label})</div>
               <div className="brief-stat-value">{formatINR(metrics.estimatedCost)}</div>
               <div className="brief-stat-note">
-                Indicative @ ₹{metrics.tier.ratePerSqft}/sq.ft (excl. land &amp; govt. fees)
+                {unitSystem === 'metric'
+                  ? `Indicative @ ₹${Math.round(metrics.tier.ratePerSqft * 10.7639).toLocaleString('en-IN')}/sq.m`
+                  : `Indicative @ ₹${metrics.tier.ratePerSqft.toLocaleString('en-IN')}/sq.ft`}{' '}
+                (excl. land &amp; govt. fees)
               </div>
             </div>
           </div>
