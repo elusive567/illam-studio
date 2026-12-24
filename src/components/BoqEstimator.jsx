@@ -36,7 +36,9 @@ export default function BoqEstimator({
 
   const metrics = calculatePlanMetrics(plan, costTier);
   const boq = calculateMaterialBoq(plan, metrics, boqOverrides);
-  const wholeHomeInteriors = calculateWholeHomeInteriors(plan, metrics.cityMeta?.multiplier || 1);
+  const wholeHomeInteriors = calculateWholeHomeInteriors(plan, metrics.cityMeta?.multiplier || 1, {
+    excludeFlooring: true,
+  });
   const maint = calculateExteriorMaintenancePlan(plan, metrics, {
     horizonYears,
     annualTouchUp,
@@ -67,10 +69,12 @@ export default function BoqEstimator({
           </p>
         </div>
         <div className="guide-progress-card">
-          <div className="metric-k">Live BOQ Total (+15% Site/Fees)</div>
-          <div className="metric-hero-val">{formatINR(boq.grandTotal)}</div>
+          <div className="metric-k">Combined Civil BOQ + Interiors</div>
+          <div className="metric-hero-val" id="boq-hero-total">
+            {formatINR(boq.grandTotal + wholeHomeInteriors.total)}
+          </div>
           <div style={{ fontSize: 10.5, color: 'var(--ink-muted)', marginTop: 4 }} className="mono">
-            {metrics.cityMeta.shortLabel} · Built-Up {formatArea(metrics.totalBuiltUp, unitSystem)}
+            Civil BOQ {formatINR(boq.grandTotal)} + Interiors {formatINR(wholeHomeInteriors.total)}
           </div>
         </div>
       </div>
@@ -252,7 +256,7 @@ export default function BoqEstimator({
                   <tr style={{ background: 'var(--bg-surface-warm)' }}>
                     <td colSpan={4}>
                       <strong>+ Estimated Modular &amp; Room Interiors</strong>{' '}
-                      <span style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>(Summed from Studio room selections across {wholeHomeInteriors.roomCount} rooms)</span>
+                      <span style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>(Woodwork, kitchen, wardrobes, lighting &amp; bath fit-out across {wholeHomeInteriors.roomCount} rooms — excl. flooring already in Civil BOQ)</span>
                     </td>
                     <td className="mono" style={{ textAlign: 'right', fontWeight: 600 }}>
                       {formatINR(wholeHomeInteriors.total)}

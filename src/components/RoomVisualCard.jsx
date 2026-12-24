@@ -436,7 +436,23 @@ function RoomElevationSvg({ type, styleId = 'modern', floorColor, floorAccent, w
 
       {/* Wall background with subtle vertical shading */}
       <rect x="0" y="0" width="320" height="156" fill={`url(#${uid}_wall)`} />
+      {/* Subtle architectural side-wall depth vignettes */}
+      <rect x="0" y="0" width="16" height="156" fill="#000000" opacity="0.06" />
+      <rect x="304" y="0" width="16" height="156" fill="#000000" opacity="0.06" />
       {renderRoom()}
+      {/* Recessed ceiling spotlights */}
+      {type !== 'mutram' && type !== 'thinnai' && type !== 'balcony' && type !== 'porch' && (
+        <>
+          {[68, 160, 252].map((sx) => (
+            <g key={sx}>
+              <ellipse cx={sx} cy="5" rx="5" ry="2" fill={pal.coveGlow} opacity="0.92" />
+              <ellipse cx={sx} cy="7" rx="14" ry="5" fill={pal.coveGlow} opacity="0.16" />
+            </g>
+          ))}
+        </>
+      )}
+      {/* Baseboard skirting strip */}
+      <rect x="0" y="151" width="320" height="5" fill={pal.woodDark} opacity="0.42" />
 
       {/* Dynamic Floor Slab Perspective Strip */}
       <polygon points="0,156 320,156 320,180 0,180" fill={floorColor} />
@@ -479,6 +495,9 @@ export default function RoomVisualCard({
             wallColor={wallMeta.color}
           />
         )}
+        <span className="room-visual-mode-badge">
+          {showPhoto ? 'Photo Inspiration' : 'Live Elevation'}
+        </span>
         <div className="room-visual-overlay">
           <span className="room-visual-pill">
             {getFloorShortLabel(room.floor)} · {formatLengthShort(room.w, unitSystem)} × {formatLengthShort(room.d, unitSystem)}

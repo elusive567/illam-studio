@@ -32,6 +32,7 @@ export default function ArchitectBriefModal({
   costTier,
   onClose,
   onExportJson,
+  onExportDxf,
 }) {
   const metrics = calculatePlanMetrics(plan, costTier);
   const boq = calculateMaterialBoq(plan, metrics);
@@ -67,6 +68,9 @@ export default function ArchitectBriefModal({
         <div className="brief-toolbar">
           <h2>Architect Vision Brief — Print / PDF</h2>
           <div style={{ display: 'flex', gap: 8 }}>
+            <button id="brief-export-dxf-btn" type="button" className="btn btn-sm" onClick={onExportDxf}>
+              <Download size={13} /> Export DXF
+            </button>
             <button type="button" className="btn btn-sm" onClick={onExportJson}>
               <Download size={13} /> Save JSON
             </button>

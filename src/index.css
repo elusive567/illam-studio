@@ -1449,11 +1449,14 @@ button {
     padding-right: 8px;
     gap: 6px;
   }
+  .hide-at-1360 {
+    display: none;
+  }
   .project-title-input {
-    width: 126px;
+    width: 162px;
   }
   .template-select {
-    max-width: 132px;
+    max-width: 165px;
   }
   .seg-btn {
     padding: 5px 6px;
@@ -1477,7 +1480,7 @@ button {
     white-space: nowrap;
   }
   .topbar-right .btn-sm {
-    padding: 4px 6px;
+    padding: 4px 7px;
   }
 }
 
@@ -2646,10 +2649,10 @@ button {
   }
 }
 
-/* Quick-Start Guide Modal */
+/* Quick-Start Guide Modal (tuned to fit cleanly inside 720px height without scrolling) */
 .guide-modal {
   width: min(740px, 95vw);
-  max-height: 90vh;
+  max-height: 92vh;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
@@ -2660,40 +2663,40 @@ button {
 }
 
 .guide-modal-body {
-  padding: 16px 18px 18px;
+  padding: 12px 16px 14px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .guide-step-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
 }
 
 .guide-step-card {
   display: grid;
-  grid-template-columns: 32px 1fr auto;
+  grid-template-columns: 28px 1fr auto;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: 10px;
+  padding: 8px 12px;
   background: var(--bg-surface-warm);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
 }
 
 .guide-step-num {
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--accent-terracotta);
   color: #fff;
   display: grid;
   place-items: center;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -2701,16 +2704,16 @@ button {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--ink-primary);
 }
 
 .guide-step-content p {
-  margin: 3px 0 0;
-  font-size: 11.5px;
+  margin: 2px 0 0;
+  font-size: 11px;
   color: var(--ink-secondary);
-  line-height: 1.48;
+  line-height: 1.38;
 }
 
 .guide-step-btn {
@@ -2719,20 +2722,168 @@ button {
 
 .guide-modal-footer {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-radius: var(--radius-md);
   background: var(--status-ok-bg);
   border: 1px solid rgba(47, 102, 79, 0.24);
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--ink-secondary);
-  line-height: 1.45;
+  line-height: 1.38;
+}
+
+/* Keep Live Interior Estimate currency total on a single crisp line */
+.room-quote-head strong {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Mode pill in top-right of RoomVisualCard */
+.room-visual-mode-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: rgba(30, 36, 32, 0.72);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  backdrop-filter: blur(4px);
+}
+
+/* Compact dismissible first-visit welcome strip */
+.welcome-banner {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 14px;
+  background: linear-gradient(90deg, #faf1e4 0%, #edf4ef 100%);
+  border-bottom: 1px solid var(--border-hairline);
+  font-size: 11.5px;
+  color: var(--ink-primary);
+}
+
+.welcome-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Mobile / Tablet pane switcher (<= 900px) */
+.mobile-pane-bar {
+  display: none;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 6px 10px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.mobile-pane-btn {
+  flex: 1;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface-warm);
+  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 4px;
+  border-radius: var(--radius-sm);
+}
+
+.mobile-pane-btn.active {
+  background: var(--accent-terracotta);
+  color: #fff;
+  border-color: var(--accent-terracotta);
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  .topbar-left {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .brand-mark {
+    border-right: none;
+    padding-right: 0;
+  }
+  .brand-sub,
+  .project-title-input,
+  #undo-btn,
+  #redo-btn {
+    display: none;
+  }
+  .template-select {
+    max-width: 210px;
+    flex: 1;
+  }
+  .topbar-right {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 5px;
+    overflow-x: auto;
+  }
+  .welcome-banner {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+  }
+  .mobile-pane-bar {
+    display: flex;
+  }
+  .studio-body {
+    flex-direction: column;
+  }
+  .studio-body .rail-left,
+  .studio-body .rail-right,
+  .studio-body .viewport-area {
+    display: none;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    flex: 1;
+    border: none;
+  }
+  .studio-body.mobile-pane-controls .rail-left {
+    display: flex;
+  }
+  .studio-body.mobile-pane-inspector .rail-right {
+    display: flex;
+  }
+  .studio-body.mobile-pane-2d .viewport-area,
+  .studio-body.mobile-pane-3d .viewport-area {
+    display: flex;
+  }
+  .studio-body.mobile-pane-2d .viewport-area > .pane:last-child {
+    display: none;
+  }
+  .studio-body.mobile-pane-3d .viewport-area > .pane:first-child {
+    display: none;
+  }
+  .studio-body.mobile-pane-2d .viewport-area > .pane:first-child,
+  .studio-body.mobile-pane-3d .viewport-area > .pane:last-child {
+    flex: 1;
+    width: 100%;
+    border: none;
+  }
+  .topbar-center {
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {
   .guide-step-card {
-    grid-template-columns: 30px 1fr;
+    grid-template-columns: 28px 1fr;
   }
   .guide-step-btn {
     grid-column: 1 / -1;

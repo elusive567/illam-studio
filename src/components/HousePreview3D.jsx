@@ -170,6 +170,14 @@ function buildWallWithOpenings({ length, wallH, thickness, openings, wallMat, gl
       panel.position.set(cx, paneH / 2, 0);
       panel.castShadow = true;
       group.add(panel);
+      // Small brass door handles on both sides
+      const handleMat = new THREE.MeshStandardMaterial({ color: '#c9973e', roughness: 0.3, metalness: 0.75 });
+      const handleGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.28, 8);
+      const hFront = new THREE.Mesh(handleGeo, handleMat);
+      hFront.position.set(cx + (iv.w - 0.15) * 0.34, Math.min(3.3, paneH * 0.48), thickness * 0.28);
+      const hBack = new THREE.Mesh(handleGeo, handleMat);
+      hBack.position.set(cx + (iv.w - 0.15) * 0.34, Math.min(3.3, paneH * 0.48), -thickness * 0.28);
+      group.add(hFront, hBack);
     }
 
     cursor = iv.end;
@@ -215,6 +223,150 @@ function createSlopedWing(x1, x2, z1, z2, baseY, pitchH, clayTileMat, side) {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+function buildDetailedFurnitureMesh(fu, fmeta, maxH) {
+  const g = new THREE.Group();
+  const w = Math.max(0.8, fu.w || 3);
+  const d = Math.max(0.8, fu.d || 3);
+  const baseColor = fmeta.color || '#7c847d';
+  const addBox = (bw, bh, bd, px, py, pz, color, roughness = 0.72, metalness = 0.05) => {
+    const clampedH = Math.max(0.08, Math.min(bh, maxH - py + bh / 2));
+    if (py - bh / 2 >= maxH) return null;
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(bw, clampedH, bd),
+      new THREE.MeshStandardMaterial({ color, roughness, metalness })
+    );
+    mesh.position.set(px, py - (bh - clampedH) / 2, pz);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    g.add(mesh);
+    return mesh;
+  };
+
+  if (fu.preset === 'king_bed' || fu.preset === 'queen_bed') {
+    // Wood base, crisp mattress, duvet throw, 2 pillows, headboard
+    addBox(w, 0.7, d, 0, 0.35, 0, '#6e472b', 0.68);
+    addBox(w * 0.94, 0.55, d * 0.94, 0, 0.95, 0.04, '#f7f4ec', 0.9);
+    addBox(w * 0.96, 0.16, d * 0.56, 0, 1.24, d * 0.18, baseColor, 0.85);
+    addBox(w * 0.36, 0.24, d * 0.2, -w * 0.22, 1.32, -d * 0.28, '#ffffff', 0.92);
+    addBox(w * 0.36, 0.24, d * 0.2, w * 0.22, 1.32, -d * 0.28, '#ffffff', 0.92);
+    addBox(w, 2.6, 0.24, 0, 1.3, -d / 2 + 0.12, '#5a3820', 0.65);
+    return g;
+  }
+
+  if (fu.preset === 'sofa_set') {
+    const isHoriz = w >= d;
+    addBox(w, 1.1, d, 0, 0.55, 0, baseColor, 0.86);
+    if (isHoriz) {
+      addBox(w, 1.5, d * 0.25, 0, 1.35, -d * 0.37, baseColor, 0.88);
+      addBox(w * 0.1, 1.0, d * 0.92, -w * 0.45, 1.1, 0, baseColor, 0.84);
+      addBox(w * 0.1, 1.0, d * 0.92, w * 0.45, 1.1, 0, baseColor, 0.84);
+      addBox(0.95, 0.72, 0.42, -w * 0.24, 1.42, -d * 0.14, '#e7decb', 0.92);
+      addBox(0.95, 0.72, 0.42, w * 0.24, 1.42, -d * 0.14, '#c9886b', 0.92);
+    } else {
+      addBox(w * 0.25, 1.5, d, -w * 0.37, 1.35, 0, baseColor, 0.88);
+      addBox(w * 0.92, 1.0, d * 0.1, 0, 1.1, -d * 0.45, baseColor, 0.84);
+      addBox(w * 0.92, 1.0, d * 0.1, 0, 1.1, d * 0.45, baseColor, 0.84);
+      addBox(0.42, 0.72, 0.95, -w * 0.14, 1.42, -d * 0.24, '#e7decb', 0.92);
+      addBox(0.42, 0.72, 0.95, -w * 0.14, 1.42, d * 0.24, '#c9886b', 0.92);
+    }
+    return g;
+  }
+
+  if (fu.preset === 'dining_6') {
+    const legH = Math.min(2.25, maxH);
+    addBox(w, 0.2, d * 0.84, 0, legH + 0.1, 0, '#7c5130', 0.62);
+    const lx = w * 0.38;
+    const lz = d * 0.3;
+    [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
+      addBox(0.2, legH, 0.2, px, legH / 2, pz, '#54351e', 0.7);
+    });
+    // 6 compact side chairs
+    [-w * 0.28, 0, w * 0.28].forEach((cx) => {
+      addBox(1.1, 0.15, 0.9, cx, 1.45, -d * 0.45, '#b88d65', 0.78);
+      addBox(1.1, 0.15, 0.9, cx, 1.45, d * 0.45, '#b88d65', 0.78);
+      addBox(1.1, 1.25, 0.16, cx, 2.05, -d * 0.5 + 0.08, '#5a3820', 0.72);
+      addBox(1.1, 1.25, 0.16, cx, 2.05, d * 0.5 - 0.08, '#5a3820', 0.72);
+    });
+    return g;
+  }
+
+  if (fu.preset === 'kitchen_counter') {
+    addBox(w, 2.6, d, 0, 1.3, 0, '#825737', 0.68);
+    addBox(w + 0.12, 0.18, d + 0.12, 0, 2.69, 0, '#2c302e', 0.38, 0.15);
+    // Silver SS sink basin + dark glass hob
+    addBox(Math.min(2.0, w * 0.28), 0.08, d * 0.62, -w * 0.26, 2.8, 0, '#b5bdc2', 0.25, 0.8);
+    addBox(Math.min(2.1, w * 0.3), 0.08, d * 0.6, w * 0.22, 2.8, 0, '#141716', 0.18, 0.25);
+    return g;
+  }
+
+  if (fu.preset === 'wardrobe') {
+    const wh = Math.min(7.0, maxH);
+    addBox(w, wh, d, 0, wh / 2, 0, '#9c7856', 0.66);
+    if (wh > 1.2) {
+      const doorFace = w >= d ? [w * 0.47, wh * 0.94, 0.08] : [0.08, wh * 0.94, d * 0.47];
+      if (w >= d) {
+        addBox(doorFace[0], doorFace[1], doorFace[2], -w * 0.24, wh / 2, d / 2 + 0.02, '#c8b39a', 0.62);
+        addBox(doorFace[0], doorFace[1], doorFace[2], w * 0.24, wh / 2, d / 2 + 0.02, '#c8b39a', 0.62);
+        addBox(0.08, Math.min(1.4, wh * 0.25), 0.1, -0.22, Math.min(3.5, wh * 0.55), d / 2 + 0.08, '#c9973e', 0.3, 0.75);
+        addBox(0.08, Math.min(1.4, wh * 0.25), 0.1, 0.22, Math.min(3.5, wh * 0.55), d / 2 + 0.08, '#c9973e', 0.3, 0.75);
+      } else {
+        addBox(doorFace[0], doorFace[1], doorFace[2], w / 2 + 0.02, wh / 2, -d * 0.24, '#c8b39a', 0.62);
+        addBox(doorFace[0], doorFace[1], doorFace[2], w / 2 + 0.02, wh / 2, d * 0.24, '#c8b39a', 0.62);
+        addBox(0.1, Math.min(1.4, wh * 0.25), 0.08, w / 2 + 0.08, Math.min(3.5, wh * 0.55), -0.22, '#c9973e', 0.3, 0.75);
+        addBox(0.1, Math.min(1.4, wh * 0.25), 0.08, w / 2 + 0.08, Math.min(3.5, wh * 0.55), 0.22, '#c9973e', 0.3, 0.75);
+      }
+    }
+    return g;
+  }
+
+  if (fu.preset === 'car_suv') {
+    const isAlongZ = d >= w;
+    const len = Math.max(w, d);
+    const wid = Math.min(w, d);
+    const carBody = new THREE.Group();
+    const chassis = new THREE.Mesh(
+      new THREE.BoxGeometry(wid, 2.0, len * 0.94),
+      new THREE.MeshStandardMaterial({ color: '#4f5e66', roughness: 0.32, metalness: 0.45 })
+    );
+    chassis.position.set(0, 1.55, 0);
+    chassis.castShadow = true;
+    chassis.receiveShadow = true;
+    const cabin = new THREE.Mesh(
+      new THREE.BoxGeometry(wid * 0.86, 1.85, len * 0.56),
+      new THREE.MeshStandardMaterial({ color: '#2b3840', roughness: 0.18, metalness: 0.3 })
+    );
+    cabin.position.set(0, 3.35, -len * 0.04);
+    cabin.castShadow = true;
+    const roof = new THREE.Mesh(
+      new THREE.BoxGeometry(wid * 0.84, 0.22, len * 0.52),
+      new THREE.MeshStandardMaterial({ color: '#5d6e78', roughness: 0.3, metalness: 0.4 })
+    );
+    roof.position.set(0, 4.35, -len * 0.04);
+    const wheelGeo = new THREE.CylinderGeometry(0.95, 0.95, 0.55, 14);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: '#1f2221', roughness: 0.9 });
+    [
+      [-wid * 0.46, 0.95, -len * 0.3],
+      [wid * 0.46, 0.95, -len * 0.3],
+      [-wid * 0.46, 0.95, len * 0.3],
+      [wid * 0.46, 0.95, len * 0.3],
+    ].forEach(([wx, wy, wz]) => {
+      const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+      wheel.position.set(wx, wy, wz);
+      wheel.castShadow = true;
+      carBody.add(wheel);
+    });
+    carBody.add(chassis, cabin, roof);
+    if (!isAlongZ) carBody.rotation.y = Math.PI / 2;
+    g.add(carBody);
+    return g;
+  }
+
+  const fh = Math.min(fmeta.h || 2.2, maxH);
+  addBox(w, fh, d, 0, fh / 2, 0, baseColor, 0.72);
+  return g;
 }
 
 function disposeObjectTree(obj) {
@@ -567,6 +719,65 @@ export default function HousePreview3D({
     addCompWall(plotW * 0.42, 0.5, -plotW * 0.29, plotD / 2 - 0.25);
     addCompWall(plotW * 0.18, 0.5, plotW * 0.41, plotD / 2 - 0.25);
 
+    // Front Gate Pillars, Caps & Dark MS Gate Bars
+    const gateLeftX = -plotW * 0.08;
+    const gateRightX = plotW * 0.32;
+    const gateZ = plotD / 2 - 0.25;
+    const pillarMat = new THREE.MeshStandardMaterial({ color: '#b85032', roughness: 0.78 });
+    const capMat = new THREE.MeshStandardMaterial({ color: '#dfd6c7', roughness: 0.85 });
+    [gateLeftX, gateRightX].forEach((gx) => {
+      const gp = new THREE.Mesh(new THREE.BoxGeometry(1.1, compH + 1.1, 1.1), pillarMat);
+      gp.position.set(gx, (compH + 1.1) / 2, gateZ);
+      gp.castShadow = true;
+      gp.receiveShadow = true;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.26, 1.38), capMat);
+      cap.position.set(gx, compH + 1.23, gateZ);
+      cap.castShadow = true;
+      group.add(gp, cap);
+    });
+    const gateSpan = Math.max(2, gateRightX - gateLeftX - 1.1);
+    const gateCenterX = (gateLeftX + gateRightX) / 2;
+    const gateBarMat = new THREE.MeshStandardMaterial({ color: '#2b302e', roughness: 0.45, metalness: 0.55 });
+    const topRailG = new THREE.Mesh(new THREE.BoxGeometry(gateSpan, 0.16, 0.16), gateBarMat);
+    topRailG.position.set(gateCenterX, compH - 0.3, gateZ);
+    const botRailG = new THREE.Mesh(new THREE.BoxGeometry(gateSpan, 0.16, 0.16), gateBarMat);
+    botRailG.position.set(gateCenterX, 0.45, gateZ);
+    group.add(topRailG, botRailG);
+    const barCount = Math.max(4, Math.floor(gateSpan / 0.9));
+    for (let bi = 0; bi <= barCount; bi++) {
+      const bx = gateLeftX + 0.55 + (bi * gateSpan) / barCount;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.1, compH - 0.5, 0.1), gateBarMat);
+      bar.position.set(bx, (compH - 0.3) / 2 + 0.15, gateZ);
+      bar.castShadow = true;
+      group.add(bar);
+    }
+
+    // Two compact tropical setback trees near front corners (outside buildable footprint)
+    [
+      [-plotW / 2 - 2.4, plotD / 2 - 3.5, 1.0],
+      [plotW / 2 + 2.4, plotD / 2 - 5.0, 0.86],
+    ].forEach(([tx, tz, scale]) => {
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28 * scale, 0.42 * scale, 5.2 * scale, 8),
+        timberMat
+      );
+      trunk.position.set(tx, 2.6 * scale, tz);
+      trunk.castShadow = true;
+      const foliageA = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(2.6 * scale, 1),
+        new THREE.MeshStandardMaterial({ color: '#3b754f', roughness: 0.9 })
+      );
+      foliageA.position.set(tx, 6.2 * scale, tz);
+      foliageA.castShadow = true;
+      const foliageB = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(1.9 * scale, 1),
+        new THREE.MeshStandardMaterial({ color: '#2f664f', roughness: 0.92 })
+      );
+      foliageB.position.set(tx + 1.1 * scale, 5.6 * scale, tz + 0.8 * scale);
+      foliageB.castShadow = true;
+      group.add(trunk, foliageA, foliageB);
+    });
+
     const maxVisibleFloor = cutawayMode === 'gf_only' ? 0 : floors - 1;
     const showRoof = cutawayMode === 'full';
     const wallCutFactor = cutawayMode === 'no_roof' ? 0.52 : 1;
@@ -853,20 +1064,14 @@ export default function HousePreview3D({
           }
         }
 
-        // Scale furniture blocks
+        // Detailed multi-part furniture (beds w/ pillows, sofas, dining chairs, kitchen sink/hob, wardrobe, SUV)
         for (const fu of room.furniture || []) {
           const fmeta = FURNITURE_MAP[fu.preset] || { h: 2.2, color: '#7c847d' };
-          const fh = Math.min(fmeta.h, currentWallH);
           const fx = rx - room.w / 2 + fu.x + fu.w / 2;
           const fz = rz - room.d / 2 + fu.y + fu.d / 2;
-          const block = new THREE.Mesh(
-            new THREE.BoxGeometry(fu.w, fh, fu.d),
-            new THREE.MeshStandardMaterial({ color: fmeta.color, roughness: 0.72 })
-          );
-          block.position.set(fx, baseY + fh / 2, fz);
-          block.castShadow = true;
-          block.receiveShadow = true;
-          group.add(block);
+          const furnGroup = buildDetailedFurnitureMesh(fu, fmeta, currentWallH);
+          furnGroup.position.set(fx, baseY, fz);
+          group.add(furnGroup);
         }
       }
     }

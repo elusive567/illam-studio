@@ -33,6 +33,7 @@ export default function TopBar({
   onUndo,
   onRedo,
   onExportJson,
+  onExportDxf,
   onImportJson,
   onReset,
   onOpenBrief,
@@ -196,9 +197,10 @@ export default function TopBar({
           className="btn btn-sm"
           onClick={onOpenGuide}
           title="Quick-Start Guide: How to use Illam Studio"
+          aria-label="Quick-Start Guide"
         >
           <HelpCircle size={13} color="#2f664f" />
-          Guide
+          <span className="hide-at-1360">Guide</span>
         </button>
 
         <button id="open-wizard-btn" type="button" className="btn btn-sm" onClick={onOpenWizard} title="60-second Start My Home Wizard">
@@ -225,6 +227,17 @@ export default function TopBar({
           </button>
           {menuOpen && (
             <div className="dropdown-menu" role="menu">
+              <button
+                id="export-dxf-btn"
+                type="button"
+                className="dropdown-item"
+                onClick={() => {
+                  onExportDxf?.();
+                  setMenuOpen(false);
+                }}
+              >
+                <Download size={13} /> Export AutoCAD DXF (.dxf)
+              </button>
               <button
                 id="export-json-btn"
                 type="button"

@@ -15,11 +15,14 @@ import ArchitectBriefModal from './components/ArchitectBriefModal';
 import { getTemplatePlan } from './data/templates';
 import { ROOM_TYPE_MAP } from './data/catalog';
 import { HOUSE_LAYERS, FIVE_YEAR_ROADMAP } from './data/curriculum';
+import { calculateMaterialBoq, calculateWholeHomeInteriors } from './data/boq';
+import { downloadPlanDxf } from './utils/dxfExport';
 import { calculatePlanMetrics, clamp, formatINR, normalizePlan, snapTo, uid } from './utils/units';
 
 const STORAGE_KEY = 'illam_studio_plan_v2';
 const CHECKLIST_STORAGE_KEY = 'illam_studio_checklist_v1';
 const SAVED_PLANS_KEY = 'illam_studio_saved_plans_v1';
+const WELCOME_STORAGE_KEY = 'illam_studio_welcomed_v1';
 const MAX_HISTORY = 30;
 
 function loadInitialPlan() {
@@ -90,6 +93,14 @@ export default function App() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [welcomeDismissed, setWelcomeDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(WELCOME_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [mobilePane, setMobilePane] = useState('2d'); // '2d' | '3d' | 'controls' | 'inspector'
   const [snapshotUrl, setSnapshotUrl] = useState(null);
   const [manualSnapshot, setManualSnapshot] = useState(false);
   const [toast, setToast] = useState(null);
@@ -98,6 +109,20 @@ export default function App() {
   const [future, setFuture] = useState([]);
   const planRef = useRef(plan);
   const capture3DRef = useRef(null);
+
+  const handleDismissWelcome = () => {
+    setWelcomeDismissed(true);
+    try {
+      localStorage.setItem(WELCOME_STORAGE_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleExportDxf = () => {
+    downloadPlanDxf(planRef.current);
+    showToast('AutoCAD DXF downloaded');
+  };
 
   useEffect(() => {
     planRef.current = plan;
@@ -519,6 +544,11 @@ export default function App() {
   ).length;
   const pinnedCount = (plan.specShortlist || []).length;
   const navMetrics = calculatePlanMetrics(plan, costTier);
+  const navBoq = calculateMaterialBoq(plan, navMetrics, boqOverrides);
+  const navInteriors = calculateWholeHomeInteriors(plan, navMetrics.cityMeta?.multiplier || 1, {
+    excludeFlooring: true,
+  });
+  const navCombinedTotal = navBoq.grandTotal + navInteriors.total;
 
   return (
     <div className="studio-shell">
@@ -540,6 +570,7 @@ export default function App() {
         onUndo={handleUndo}
         onRedo={handleRedo}
         onExportJson={handleExportJson}
+        onExportDxf={handleExportDxf}
         onImportJson={handleImportJson}
         onReset={handleReset}
         onOpenBrief={handleOpenBrief}
@@ -589,12 +620,73 @@ export default function App() {
         >
           <Calculator size={14} />
           <span>4. BOQ &amp; Brand Specs</span>
-          <span className="subnav-badge">{formatINR(navMetrics.allInCost)}</span>
+          <span className="subnav-badge" id="nav-boq-badge">{formatINR(navCombinedTotal)}</span>
         </button>
       </nav>
 
+      {!welcomeDismissed && (
+        <div className="welcome-banner" id="welcome-banner" role="region" aria-label="Welcome">
+          <span>
+            <strong>New to Illam Studio?</strong> Start in 60 seconds with the Wizard or open the 5-step Guide.
+          </span>
+          <div className="welcome-banner-actions">
+            <button
+              id="welcome-wizard-btn"
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => setWizardOpen(true)}
+            >
+              60s Wizard
+            </button>
+            <button
+              id="welcome-guide-btn"
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setGuideOpen(true)}
+            >
+              Quick Guide
+            </button>
+            <button
+              id="welcome-dismiss-btn"
+              type="button"
+              className="btn btn-ghost btn-icon"
+              style={{ height: 22, minWidth: 22, padding: 2 }}
+              onClick={handleDismissWelcome}
+              aria-label="Dismiss welcome banner"
+              title="Dismiss"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
+
       {section === 'studio' && (
-        <main className="studio-body">
+        <>
+          <div className="mobile-pane-bar" role="tablist" aria-label="Mobile studio view">
+            {[
+              { id: '2d', label: '2D Plan' },
+              { id: '3d', label: '3D View' },
+              { id: 'controls', label: 'Controls' },
+              { id: 'inspector', label: 'Inspector' },
+            ].map((mp) => (
+              <button
+                key={mp.id}
+                id={`mobile-pane-${mp.id}`}
+                type="button"
+                role="tab"
+                aria-selected={mobilePane === mp.id}
+                className={`mobile-pane-btn ${mobilePane === mp.id ? 'active' : ''}`}
+                onClick={() => {
+                  if (mp.id === '2d' || mp.id === '3d') setViewMode('split');
+                  setMobilePane(mp.id);
+                }}
+              >
+                {mp.label}
+              </button>
+            ))}
+          </div>
+          <main className={`studio-body mobile-pane-${mobilePane}`}>
           <LeftPalette
             plan={plan}
             activeFloor={activeFloor}
@@ -668,6 +760,7 @@ export default function App() {
             onFocusRoom3D={focusRoomIn3D}
           />
         </main>
+        </>
       )}
 
       {section === 'guide' && (
@@ -741,6 +834,7 @@ export default function App() {
           costTier={costTier}
           onClose={() => setBriefOpen(false)}
           onExportJson={handleExportJson}
+          onExportDxf={handleExportDxf}
         />
       )}
 

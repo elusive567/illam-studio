@@ -501,12 +501,18 @@ const FLOOR_COST_PER_SQFT = {
   teak_wood: 180,
 };
 
-export function calculateRoomInteriorCost(room, cityMultiplier = 1) {
+export function calculateRoomInteriorCost(
+  room,
+  cityMultiplier = 1,
+  { excludeFlooring = false } = {}
+) {
   const area = Math.max(0, (room.w || 0) * (room.d || 0));
   const cfg = room.interiorConfig || {};
   const floorRate = FLOOR_COST_PER_SQFT[room.finish] || 95;
   const floorCost = Math.round(area * floorRate);
-  const breakdown = [{ label: `Flooring (${Math.round(area)} sq.ft)`, amount: floorCost }];
+  const breakdown = excludeFlooring
+    ? []
+    : [{ label: `Flooring (${Math.round(area)} sq.ft)`, amount: floorCost }];
 
   const isKitchen = room.type === 'kitchen_wet' || room.type === 'kitchen_dry';
   const isBed = room.type === 'master_bed' || room.type === 'bedroom';
@@ -628,14 +634,18 @@ export function calculateRoomInteriorCost(room, cityMultiplier = 1) {
   return { total, breakdown };
 }
 
-export function calculateWholeHomeInteriors(plan, cityMultiplier = 1) {
+export function calculateWholeHomeInteriors(
+  plan,
+  cityMultiplier = 1,
+  { excludeFlooring = false } = {}
+) {
   const floors = Math.max(1, plan.plot?.floors || 1);
   const rooms = (plan.rooms || []).filter(
     (r) => r.floor < floors && !r.openToSky && r.type !== 'sump_rwh'
   );
   const byRoom = rooms
     .map((r) => {
-      const q = calculateRoomInteriorCost(r, cityMultiplier);
+      const q = calculateRoomInteriorCost(r, cityMultiplier, { excludeFlooring });
       return { id: r.id, label: r.label, floor: r.floor, total: q.total };
     })
     .sort((a, b) => b.total - a.total);
