@@ -8,10 +8,13 @@ import {
   AlertTriangle,
   Info,
   IndianRupee,
+  Bath,
+  Check,
 } from 'lucide-react';
 import RoomVisualCard from './RoomVisualCard';
 import { FLOOR_FINISHES, ROOM_TYPES, FURNITURE_MAP } from '../data/catalog';
 import { calculateRoomInteriorCost } from '../data/boq';
+import { hasAttachedBath } from '../utils/attachBath';
 import {
   COST_TIERS,
   M_PER_FT,
@@ -33,6 +36,7 @@ export default function RightInspector({
   onUpdateRoom,
   onDeleteRoom,
   onDuplicateRoom,
+  onAttachBath,
   onRemoveOpening,
   onRemoveFurniture,
   onRotateFurniture,
@@ -82,6 +86,44 @@ export default function RightInspector({
                 </button>
               </div>
             </div>
+
+            {/* 1-Click Attach Bath for Bedrooms */}
+            {(selectedRoom.type === 'master_bed' || selectedRoom.type === 'bedroom') &&
+              onAttachBath &&
+              (() => {
+                const linked = hasAttachedBath(plan.rooms, selectedRoom);
+                return (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 6,
+                      marginBottom: 8,
+                      padding: '6px 8px',
+                      borderRadius: 6,
+                      background: linked ? 'var(--accent-palm-soft)' : 'var(--bg-surface-warm)',
+                      border: linked ? '1px solid #b8d8c8' : '1px solid var(--border-hairline)',
+                    }}
+                  >
+                    <span style={{ fontSize: 11, fontWeight: 600, color: linked ? 'var(--accent-palm)' : 'var(--ink-secondary)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      {linked ? <Check size={12} /> : <Bath size={12} />}
+                      {linked ? 'Attached Bath Linked' : 'No en-suite bath yet'}
+                    </span>
+                    <button
+                      id="inspector-attach-bath-btn"
+                      type="button"
+                      className={`btn btn-sm ${linked ? '' : 'btn-palm'}`}
+                      style={{ height: 24, padding: '0 9px', fontSize: 11 }}
+                      onClick={() => onAttachBath(selectedRoom.id)}
+                      title="Automatically place a zero-overlap attached bathroom with door & ventilator"
+                    >
+                      <Bath size={11} />
+                      <span>{linked ? '+ Add Another' : '+ Attach Bath'}</span>
+                    </button>
+                  </div>
+                );
+              })()}
 
             {/* Room-by-Room Visual Preview Card */}
             <RoomVisualCard

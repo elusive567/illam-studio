@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { X, ArrowLeft, ArrowRight, Sparkles, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { TEMPLATES, getTemplatePlan } from '../data/templates';
+import { attachBathsToAllBedrooms } from '../utils/attachBath';
 import {
   COST_TIERS,
   TN_CITIES,
@@ -95,6 +96,7 @@ function buildWizardPlan({
   elderFriendlyGF,
   cars,
   solarEvReady,
+  attachedBathsAll,
 }) {
   const built = getTemplatePlan(templateId);
   const isSingleStoreyTemplate = templateId === 'tn_35x50_chettinad';
@@ -143,9 +145,14 @@ function buildWizardPlan({
     built.rooms = built.rooms.filter((r) => r.floor === 0);
   }
 
+  let finalPlan = built;
+  if (attachedBathsAll && templateId !== 'blank_30x40') {
+    finalPlan = attachBathsToAllBedrooms(built).plan;
+  }
+
   const floorTag = effectiveFloors === 1 ? 'G' : effectiveFloors === 2 ? 'G+1' : 'G+2';
-  built.title = `${width}×${depth} ${cityMeta.shortLabel} ${floorTag}`;
-  return { plan: built, effectiveFloors, isSingleStoreyTemplate };
+  finalPlan.title = `${width}×${depth} ${cityMeta.shortLabel} ${floorTag}`;
+  return { plan: finalPlan, effectiveFloors, isSingleStoreyTemplate };
 }
 
 export default function StartWizardModal({ onClose, onLaunch }) {
@@ -161,6 +168,7 @@ export default function StartWizardModal({ onClose, onLaunch }) {
   const [floors, setFloors] = useState(2);
   const [masonryType, setMasonryType] = useState('aac');
   const [elderFriendlyGF, setElderFriendlyGF] = useState(true);
+  const [attachedBathsAll, setAttachedBathsAll] = useState(false);
   const [cars, setCars] = useState(1);
   const [solarEvReady, setSolarEvReady] = useState(true);
   const [costTier, setCostTier] = useState('standard');
@@ -211,6 +219,7 @@ export default function StartWizardModal({ onClose, onLaunch }) {
         elderFriendlyGF,
         cars,
         solarEvReady,
+        attachedBathsAll,
       }),
     [
       templateId,
@@ -227,6 +236,7 @@ export default function StartWizardModal({ onClose, onLaunch }) {
       elderFriendlyGF,
       cars,
       solarEvReady,
+      attachedBathsAll,
     ]
   );
 
@@ -541,6 +551,15 @@ export default function StartWizardModal({ onClose, onLaunch }) {
                     onChange={(e) => setElderFriendlyGF(e.target.checked)}
                   />
                   <span>Elder-Friendly GF Bed</span>
+                </label>
+                <label className="wiz-chip-toggle">
+                  <input
+                    id="wiz-attach-baths-toggle"
+                    type="checkbox"
+                    checked={attachedBathsAll}
+                    onChange={(e) => setAttachedBathsAll(e.target.checked)}
+                  />
+                  <span>Attached Bath (All Beds)</span>
                 </label>
                 <label className="wiz-chip-toggle">
                   <input

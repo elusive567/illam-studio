@@ -17,6 +17,7 @@ import { ROOM_TYPE_MAP } from './data/catalog';
 import { HOUSE_LAYERS, FIVE_YEAR_ROADMAP } from './data/curriculum';
 import { calculateMaterialBoq, calculateWholeHomeInteriors } from './data/boq';
 import { downloadPlanDxf } from './utils/dxfExport';
+import { attachBathToBedroom } from './utils/attachBath';
 import { calculatePlanMetrics, clamp, formatINR, normalizePlan, snapTo, uid } from './utils/units';
 
 const STORAGE_KEY = 'illam_studio_plan_v2';
@@ -221,6 +222,24 @@ export default function App() {
       }));
       setSelectedRoomId((prev) => (prev === roomId ? null : prev));
       showToast('Room removed');
+    },
+    [updatePlan, showToast]
+  );
+
+  const handleAttachBath = useCallback(
+    (bedroomId) => {
+      const res = attachBathToBedroom(planRef.current, bedroomId);
+      if (!res.ok) {
+        showToast(res.reason || 'Could not attach bathroom here');
+        return;
+      }
+      updatePlan(() => res.plan);
+      setSelectedRoomId(res.bathId);
+      showToast(
+        res.mode === 'carved'
+          ? 'Attached bath carved inside bedroom (0 overlaps)'
+          : 'Attached bath added beside bedroom'
+      );
     },
     [updatePlan, showToast]
   );
@@ -777,6 +796,7 @@ export default function App() {
             onUpdateRoom={handleUpdateRoom}
             onDeleteRoom={handleDeleteRoom}
             onDuplicateRoom={handleDuplicateRoom}
+            onAttachBath={handleAttachBath}
             onRemoveOpening={handleRemoveOpening}
             onRemoveFurniture={handleRemoveFurniture}
             onRotateFurniture={handleRotateFurniture}
