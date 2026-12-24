@@ -468,8 +468,8 @@ export default function HousePreview3D({
     rendererRef.current = renderer;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#eae4d7');
-    scene.fog = new THREE.Fog('#eae4d7', 120, 260);
+    scene.background = new THREE.Color('#dde9f0');
+    scene.fog = new THREE.Fog('#dde9f0', 120, 260);
     sceneRef.current = scene;
 
     const camera = new THREE.PerspectiveCamera(
@@ -603,7 +603,9 @@ export default function HousePreview3D({
     sun.intensity = 1.0 + midday * 0.85;
     sun.color.setHSL(0.08 + midday * 0.04, 0.65 - midday * 0.35, 0.86 + midday * 0.1);
 
-    const skyHex = new THREE.Color().setHSL(0.11, 0.25 - midday * 0.08, 0.86 + midday * 0.05);
+    const dawnSky = new THREE.Color('#f2ded0');
+    const middaySky = new THREE.Color('#dceaf3');
+    const skyHex = dawnSky.clone().lerp(middaySky, Math.pow(midday, 0.7));
     scene.background = skyHex;
     if (scene.fog) scene.fog.color.copy(skyHex);
   }, [sunHour]);
@@ -664,7 +666,7 @@ export default function HousePreview3D({
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(320, 320),
-      new THREE.MeshStandardMaterial({ color: '#d7d3c5', roughness: 0.98 })
+      new THREE.MeshStandardMaterial({ color: '#dedad0', roughness: 0.96 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.08;
@@ -673,7 +675,7 @@ export default function HousePreview3D({
 
     const plotBase = new THREE.Mesh(
       new THREE.BoxGeometry(plotW, 0.14, plotD),
-      new THREE.MeshStandardMaterial({ color: '#b7c7ae', roughness: 0.95 })
+      new THREE.MeshStandardMaterial({ color: '#b2c6a6', roughness: 0.95 })
     );
     plotBase.position.set(0, -0.01, 0); // top at +0.06
     plotBase.receiveShadow = true;
