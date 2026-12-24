@@ -1,8 +1,10 @@
 /**
- * Phase 3: Indian Market Interiors, Paints, Terrace Coatings & Buyer Checklist.
- * Practical market products actually sold across Tamil Nadu with indicative
- * ₹ rates, coastal/inland humidity & termite ratings, links to 3D finishes,
- * and a complete 8-module / 40-point Home Buyer's Interior Checklist.
+ * Phase 3: Indian Market Interiors, Paints, Terrace Coatings & Buyer Handbook.
+ * Grounded in 2024–2026 Indian market guides (Livspace, HomeLane, DesignCafe,
+ * D'LIFE, Magicbricks, Woodage, myNivasa, AesthetiX Spaces, Aaditya Interior,
+ * SnagEasy & Chennai rate cards). Covers TN showroom items, turnkey vs
+ * carpenter comparison, raw vs finished woodwork rates, hidden quote traps,
+ * payment milestones, warranties, snag defects, and a 50-point buyer checklist.
  */
 
 export const INTERIOR_CATEGORIES = [
@@ -402,6 +404,73 @@ export const INTERIOR_ITEMS = [
     bestFor: 'Main DB, utility, car porch & future solar/UPS',
     tip: 'Install a Type-2 Surge Protection Device (SPD) and 30mA RCCB for monsoon lightning safety. Run separate conduits for inverter & Wi-Fi fiber.',
   },
+  // Added Buyer-Essential Items (2025–2026 TN & India Market)
+  {
+    id: 'pooja_unit_brass',
+    category: 'core',
+    name: 'South Indian Pooja Mandapam (Teak, Brass & Granite Base)',
+    priceRange: '₹35k–₹1.4L / unit',
+    swatch: '#9b6433',
+    humidity: 'Good (sealed teak)',
+    termite: 'High (seasoned teak)',
+    bestFor: 'Dedicated NE / East pooja niche or carved foyer mandapam',
+    tip: 'Use a granite or marble diya shelf to prevent wood charring, conceal a warm 2700K LED strip, and add brass bell/jaali doors so camphor smoke vents out.',
+  },
+  {
+    id: 'fluted_wpc_panels',
+    category: 'finishes',
+    name: 'WPC Fluted Louvers, Charcoal Sheets & Stone Veneer',
+    priceRange: '₹95–₹240 / sq.ft',
+    swatch: '#8f694c',
+    humidity: '100% Waterproof',
+    termite: '100% Proof',
+    bestFor: 'TV feature walls, foyer backdrops & master bed headboards',
+    tip: 'WPC fluted slats outperform MDF slats in humid coastal TN — zero swelling near exterior walls and easy wipe-down cleaning with a dry microfibre cloth.',
+  },
+  {
+    id: 'wardrobe_internals',
+    category: 'finishes',
+    name: 'Wardrobe Internals: Sliding vs Hinged, Lofts & Organisers',
+    priceRange: '₹1,350–₹2,600 / sq.ft finished',
+    swatch: '#b99f84',
+    humidity: 'BWR / HDHMR core',
+    termite: 'High (laminated)',
+    bestFor: 'Floor-to-ceiling bedroom storage with 2\' overhead lofts',
+    tip: 'Hinged doors give 100% access and cheaper repairs; sliding doors save 2\' swing space in tight bedrooms. Plan dedicated 2-saree/trouser pull-outs & locker drawers.',
+  },
+  {
+    id: 'chimney_hob',
+    category: 'kitchen_bath',
+    name: '1200+ m³/hr Auto-Clean Chimney & 3/4-Burner Glass Hob',
+    priceRange: '₹18k–₹48k (set)',
+    swatch: '#3a3f42',
+    humidity: 'SS / Toughened glass',
+    termite: 'N/A',
+    bestFor: 'Heavy South Indian tadka, frying & multi-burner wet kitchens',
+    tip: 'Choose ≥1,200 m³/hr suction with baffle or filterless auto-clean, and route a rigid 6" aluminium/PVC duct to the exterior wall before false-ceiling closes.',
+  },
+  {
+    id: 'water_softener_ro',
+    category: 'smart_utility',
+    name: 'Whole-House Water Softener & Hard-Water Filter (TN Borewell)',
+    priceRange: '₹28k–₹75k (plant + install)',
+    swatch: '#4e7d8a',
+    humidity: 'FRP outdoor tank',
+    termite: 'N/A',
+    bestFor: 'Chennai, Coimbatore & Madurai homes on hard borewell/tanker water',
+    tip: 'Stops white calcium scaling that ruins Jaquar/Kohler chrome diverters, glass shower partitions, geysers, and washing machines within 2 years.',
+  },
+  {
+    id: 'loose_furniture_guide',
+    category: 'smart_utility',
+    name: 'Loose Furniture Budget (Sofa, Dining & Storage Beds)',
+    priceRange: '₹2.2L–₹5.5L (3BHK set)',
+    swatch: '#8c765a',
+    humidity: 'Sheesham / Teak best',
+    termite: 'High (kiln-dried)',
+    bestFor: 'Move-in furniture excluded from modular interior quotes',
+    tip: 'Modular quotes exclude sofas, dining tables, beds & mattresses. Leave 14"–18" sofa-to-coffee-table gap and 30"–36" walkways around big pieces.',
+  },
 ];
 
 export const INTERIOR_ITEM_MAP = Object.fromEntries(INTERIOR_ITEMS.map((i) => [i.id, i]));
@@ -503,9 +572,349 @@ export const INTERIOR_BUYER_SECTIONS = [
       { id: 'int_hand_5', title: 'Collect warranty cards, as-built plumbing/wiring photos & paint shade codes', why: 'Invaluable for touch-ups, repairs, and resale value years later.' },
     ],
   },
+  {
+    id: 'contracts',
+    title: '9. Quotes, Contracts, GST & Payment Protection',
+    desc: 'Compare vendors apples-to-apples and lock clauses that stop surprise bills.',
+    items: [
+      { id: 'int_contract_1', title: 'Demand itemised BOQ with brand, core grade (IS:710/IS:303), thickness & sq.ft rate', why: 'Lump-sum quotes hide downgrades from BWP marine ply to MR/MDF.' },
+      { id: 'int_contract_2', title: 'Confirm whether 18% GST, cartage & debris removal are inside the total', why: 'GST alone turns a ₹15L headline quote into ₹17.7L.' },
+      { id: 'int_contract_3', title: 'Tie payments to 10 / 40 / 40 / 10 milestones — never 70%+ upfront', why: 'Holding 10% until snag closure is your strongest quality lever.' },
+      { id: 'int_contract_4', title: 'Get written timeline, delay clause & revision count before booking', why: 'Clarifies exact start/handover dates and prevents endless scope drift.' },
+      { id: 'int_contract_5', title: 'Visit 1 live site & 1 completed home (plus verify showroom GST registration)', why: 'Photos hide misaligned shutters, ripples, and hand-glued raw edges.' },
+    ],
+  },
+  {
+    id: 'snagging',
+    title: '10. Pre-Handover Snagging & Defect Inspection',
+    desc: 'Run this walkthrough in bright daylight before releasing the final 10% payment.',
+    items: [
+      { id: 'int_snag_1', title: 'Tap tiles with a coin / wooden mallet to detect hollow bedding', why: 'Hollow tiles crack later and cost ₹30k–₹1L+ to break and relay.' },
+      { id: 'int_snag_2', title: 'Check every socket with a polarity tester & verify labelled MCB/RCCB DB', why: 'Reverse polarity silently damages fridges, TVs, and inverter boards.' },
+      { id: 'int_snag_3', title: 'Inspect bathroom slope (pour water — zero puddling) & under-sink trap leaks', why: 'Stagnant wet floors accelerate grout failure and seepage below.' },
+      { id: 'int_snag_4', title: 'Open/close every kitchen & wardrobe shutter 5× and inspect edge-banding', why: 'Catch misaligned gaps, dragging soft-close runners & peeling corners early.' },
+      { id: 'int_snag_5', title: 'Check walls under raking torch light, peel protective films & confirm deep clean', why: 'Spots roller marks, cracked gypsum joints & paint splashes before move-in.' },
+    ],
+  },
 ];
 
 export const TOTAL_INTERIOR_BUYER_POINTS = INTERIOR_BUYER_SECTIONS.reduce(
   (sum, s) => sum + s.items.length,
   0
 );
+
+/**
+ * 3 Execution Routes commonly compared by Indian homeowners (2025–2026 market).
+ */
+export const EXECUTION_ROUTES = [
+  {
+    id: 'branded_turnkey',
+    badge: 'Predictable Timeline',
+    name: 'Branded Turnkey',
+    examples: "Livspace · HomeLane · DesignCafe · D'LIFE",
+    rateRange: '₹1,650–₹2,900 / sq.ft',
+    timeline: '45–65 days (factory dispatch)',
+    edgeQuality: 'Factory machine PUR edge-banding',
+    warranty: 'Up to 10 yrs modular (excl. water/civil)',
+    supervision: 'Low (assigned project manager)',
+    bestFor: 'Busy homeowners or NRIs who want one contract, 3D visuals & faster installation.',
+    watchOut: '15–25% brand margin, rigid custom sizes & civil/electrical/loose items often billed extra.',
+  },
+  {
+    id: 'local_studio',
+    badge: 'Best Balance for TN',
+    name: 'Local Design Studio',
+    examples: 'Independent TN Architect / Boutique Studio',
+    rateRange: '₹1,450–₹2,600 / sq.ft',
+    designFeeNote: 'Or ₹100–₹300/sq.ft · 8–15% design fee',
+    timeline: '60–90 days',
+    edgeQuality: 'Factory-pressed shutters + site assembly',
+    warranty: '1–5 yrs workmanship + brand hardware',
+    supervision: 'Moderate (weekly site sign-offs)',
+    bestFor: 'Custom South Indian homes needing carved teak pooja, Athangudi/brass detailing & local sourcing.',
+    watchOut: 'Quality varies widely — always inspect 1 live site and 1 handed-over home before signing.',
+  },
+  {
+    id: 'direct_carpenter',
+    badge: 'Lowest Material Cost',
+    name: 'Direct Carpenter',
+    examples: 'Local Master Carpenter + Timber/Ply Yard',
+    rateRange: '₹1,100–₹1,750 / sq.ft',
+    timeline: '90–120 days',
+    edgeQuality: 'Manual on-site banding (less moisture-tight)',
+    warranty: 'None formal (verbal local support)',
+    supervision: 'High (daily visits & material buying)',
+    bestFor: 'Hands-on buyers who want 100% control over IS:710 ply sheets & zero studio markup.',
+    watchOut: 'Dust/noise on site, slower execution, no formal defect-liability contract & schedule slips.',
+  },
+];
+
+/**
+ * Raw Sheet vs Finished Modular Cabinet Cost Matrix (2025–2026 Indian Rates).
+ * Prevents buyer confusion between a ₹150/sq.ft ply sheet and a ₹1,900/sq.ft finished unit.
+ */
+export const WOODWORK_SPEC_MATRIX = {
+  carcasses: [
+    {
+      name: 'BWP Marine Ply (IS:710)',
+      rawRate: '₹120–₹185',
+      finishedRate: '₹1,550–₹2,200',
+      moisture: 'Excellent (boiling-waterproof)',
+      coastalVerdict: 'Best Pick',
+      useIn: 'Kitchen base units, utility, humid coastal TN homes',
+    },
+    {
+      name: 'WPC Board (Polymer)',
+      rawRate: '₹125–₹185',
+      finishedRate: '₹1,650–₹2,300',
+      moisture: '100% Waterproof',
+      coastalVerdict: 'Sink / Bath',
+      useIn: 'Under-sink carcass, bathroom vanities, damp exterior walls',
+    },
+    {
+      name: 'HDHMR (High-Density)',
+      rawRate: '₹95–₹140',
+      finishedRate: '₹1,350–₹1,950',
+      moisture: 'Very Good (sealed edges)',
+      coastalVerdict: 'Shutters OK',
+      useIn: 'CNC-routed shutters, wardrobes, dry TV & pooja panels',
+    },
+    {
+      name: 'BWR Ply (IS:303)',
+      rawRate: '₹85–₹135',
+      finishedRate: '₹1,300–₹1,800',
+      moisture: 'Good (water-resistant)',
+      coastalVerdict: 'Dry Zones',
+      useIn: 'Bedroom wardrobes, study desks, lofts & living storage',
+    },
+    {
+      name: 'MDF / Particle Board',
+      rawRate: '₹45–₹75',
+      finishedRate: '₹950–₹1,350',
+      moisture: 'Low (swells on contact)',
+      coastalVerdict: 'Avoid Wet',
+      useIn: 'Temporary rentals or dry ceiling trims only',
+    },
+  ],
+  shutters: [
+    {
+      name: '1mm Matte / Textured Laminate',
+      finishedRate: '₹1,250–₹1,600',
+      scratchResist: 'High',
+      coastalVerdict: 'Best Value',
+      useIn: 'Everyday Indian kitchens, wardrobes & overhead lofts',
+    },
+    {
+      name: '1.5mm Acrylic (Gloss / Matte)',
+      finishedRate: '₹1,650–₹2,250',
+      scratchResist: 'Medium–High',
+      coastalVerdict: 'Easy Wipe',
+      useIn: 'Modern kitchen shutters & bright compact halls',
+    },
+    {
+      name: 'Membrane / PVC Foil',
+      finishedRate: '₹1,500–₹1,950',
+      scratchResist: 'Medium',
+      coastalVerdict: 'Caution Heat',
+      useIn: 'Dry bedroom wardrobes (can peel near high-heat hobs)',
+    },
+    {
+      name: 'Natural Teak Veneer + PU',
+      finishedRate: '₹1,900–₹2,600',
+      scratchResist: 'Medium',
+      coastalVerdict: 'Feature Only',
+      useIn: 'Foyer, TV feature wall, dining & pooja accents',
+    },
+    {
+      name: 'Factory PU Paint on HDHMR',
+      finishedRate: '₹2,200–₹2,950',
+      scratchResist: 'Low–Medium',
+      coastalVerdict: 'Luxury Seamless',
+      useIn: 'Fluted shutters, show kitchens & focal living cabinets',
+    },
+  ],
+};
+
+/**
+ * 10 Hidden Cost Traps commonly excluded from headline Indian interior quotes.
+ * Buyers can check which items are missing from their vendor quote to estimate real all-in cost.
+ */
+export const HIDDEN_COST_TRAPS = [
+  {
+    id: 'trap_gst',
+    item: '18% GST on Goods & Services',
+    typicalImpact: '+18% of quote (e.g. ₹15L → ₹17.7L)',
+    midAmount: 216000,
+    whyMissed: 'Many headline quotes are shown excl. GST to look cheaper.',
+    buyerAction: 'Ask for GST on its own line item before comparing two bids.',
+  },
+  {
+    id: 'trap_electrical',
+    item: 'Electrical Rework & Extra Points',
+    typicalImpact: '₹25,000–₹80,000',
+    midAmount: 50000,
+    whyMissed: 'Points shift after final 3D kitchen, TV & headboard layouts.',
+    buyerAction: 'Rate-lock per point (incl. conduit, wire & modular plate).',
+  },
+  {
+    id: 'trap_countertop',
+    item: 'Granite / Quartz Countertop, Dado & Cut-outs',
+    typicalImpact: '₹45,000–₹1,20,000',
+    midAmount: 75000,
+    whyMissed: 'Modular per-sq.ft rates usually cover cabinets only — not stone.',
+    buyerAction: 'Specify granite vs quartz grade, nosing & sink/hob cut-outs.',
+  },
+  {
+    id: 'trap_plumbing',
+    item: 'Plumbing Shifts & Floor Levelling',
+    typicalImpact: '₹20,000–₹75,000',
+    midAmount: 45000,
+    whyMissed: 'Moving the sink or levelling uneven tiles surfaces late on site.',
+    buyerAction: 'Lock plumbing shifts & floor flatness before fabrication.',
+  },
+  {
+    id: 'trap_fillers',
+    item: 'Filler Panels, End Panels & Loft Shutters',
+    typicalImpact: '₹15,000–₹45,000',
+    midAmount: 30000,
+    whyMissed: 'Needed wherever factory cabinets meet slightly tilted walls.',
+    buyerAction: 'Confirm exposed side panels & loft frames are quoted upfront.',
+  },
+  {
+    id: 'trap_hardware',
+    item: 'Hardware & SS 304 Internal Accessories',
+    typicalImpact: '₹35,000–₹90,000',
+    midAmount: 60000,
+    whyMissed: 'Base quotes price basic hinges, not tandems/magic corners/Blum.',
+    buyerAction: 'List exact basket count, runner load (35–45 kg) & brand.',
+  },
+  {
+    id: 'trap_appliances',
+    item: 'Chimney, Hob, Built-in Oven & RO',
+    typicalImpact: '₹65,000–₹1,80,000',
+    midAmount: 110000,
+    whyMissed: 'Appliances and 6" ducting are almost always buyer-supplied.',
+    buyerAction: 'Share exact appliance cut-out manuals before factory cutting.',
+  },
+  {
+    id: 'trap_curtains_mesh',
+    item: 'Curtains, Blinds, Mosquito Mesh & Grills',
+    typicalImpact: '₹45,000–₹1,20,000',
+    midAmount: 75000,
+    whyMissed: 'Soft furnishings and security/mesh add-ons sit outside woodwork.',
+    buyerAction: 'Budget pelmet pockets, rods/tracks & pleated mesh early.',
+  },
+  {
+    id: 'trap_loose_furniture',
+    item: 'Loose Furniture (Sofa, Dining, Beds, Mattresses)',
+    typicalImpact: '₹2,00,000–₹5,00,000',
+    midAmount: 300000,
+    whyMissed: 'Modular quotes exclude movable seating, dining & mattresses.',
+    buyerAction: 'Reserve a separate move-in furniture fund from day one.',
+  },
+  {
+    id: 'trap_cartage_clean',
+    item: 'Cartage / Loading, Debris & Deep Cleaning',
+    typicalImpact: '₹18,000–₹55,000',
+    midAmount: 32000,
+    whyMissed: 'Manual stair carry, waste disposal & handover polish get billed last.',
+    buyerAction: 'Write lifting, scrap clearing & post-work deep clean into BOQ.',
+  },
+];
+
+/**
+ * Standard Indian interior payment schedule (10 / 40 / 40 / 10).
+ */
+export const PAYMENT_MILESTONES = [
+  {
+    step: '01',
+    pct: 10,
+    title: 'Booking & Measurement',
+    detail: 'Site laser measure, concept brief & design kickoff.',
+  },
+  {
+    step: '02',
+    pct: 40,
+    title: 'Design Freeze & Production',
+    detail: 'Verify exact brand, IS:710/IS:303 grade & line-item BOQ first.',
+  },
+  {
+    step: '03',
+    pct: 40,
+    title: 'Material Delivery & Install',
+    detail: 'Inspect plywood stamps, edge-banding & hardware boxes on site.',
+  },
+  {
+    step: '04',
+    pct: 10,
+    title: 'Handover After Snags',
+    detail: 'Release only after every snag list item is rectified & signed off.',
+  },
+];
+
+/**
+ * Warranty, Retention & Defect-Liability Reality in India.
+ */
+export const WARRANTY_REALITY = [
+  {
+    mechanism: 'Retention Holdback',
+    typical: '5%–10% of contract',
+    purpose: 'Held at handover until minor alignment, paint & sealing snags close.',
+  },
+  {
+    mechanism: 'Defect-Liability Period',
+    typical: '6–12 months',
+    purpose: 'Contractor fixes workmanship faults appearing during normal daily use.',
+  },
+  {
+    mechanism: 'Modular & Hardware Warranty',
+    typical: '5–10 years (tiered)',
+    purpose: 'Covers manufacturing defects on cabinets & branded hinges/channels.',
+  },
+  {
+    mechanism: 'Waterproofing Guarantee',
+    typical: '5–10 years (written)',
+    purpose: 'Covers bath sunken slabs & terraces — keep invoice & pond-test photos.',
+  },
+  {
+    mechanism: 'Common Exclusions',
+    typical: 'Read the fine print',
+    purpose: 'Plumbing leaks, building cracks, water-swollen MDF & heat/steam damage.',
+  },
+];
+
+/**
+ * Top 6 Expensive Defects caught by Indian home inspectors before final handover.
+ */
+export const SNAG_DEFECT_COSTS = [
+  {
+    title: 'Hollow or Uneven Tiles',
+    fixCost: '₹30,000–₹1,00,000+',
+    check: 'Tap across corners & centres with a coin/mallet before furniture arrives.',
+  },
+  {
+    title: 'Hidden Wall Dampness / Seepage',
+    fixCost: '₹25,000–₹75,000+',
+    check: 'Inspect exterior walls & behind wardrobes for bubbling paint or salt patches.',
+  },
+  {
+    title: 'Bathroom Shaft / Pipe Leakage',
+    fixCost: '₹20,000–₹60,000+',
+    check: 'Run all taps, flush & check under-sink traps + ceiling below after 24 hrs.',
+  },
+  {
+    title: 'Improper Bathroom Floor Slope',
+    fixCost: '₹25,000–₹60,000+',
+    check: 'Pour a bucket of water — must drain cleanly to trap without pooling (<1:60).',
+  },
+  {
+    title: 'Reversed Polarity / Unlabelled DB',
+    fixCost: '₹15,000–₹50,000+',
+    check: 'Plug a socket polarity tester into every point & verify RCCB test button trips.',
+  },
+  {
+    title: 'Misaligned Shutters & Raw Edges',
+    fixCost: '₹10,000–₹40,000+',
+    check: 'Check uniform 2mm shutter gaps, soft-close action & fully sealed bottom edges.',
+  },
+];
