@@ -1,0 +1,833 @@
+import React, { useRef, useState, useCallback, useEffect } from 'react';
+import { ZoomIn, ZoomOut, Maximize2, Compass } from 'lucide-react';
+import { ROOM_TYPE_MAP, FURNITURE_MAP } from '../data/catalog';
+import {
+  formatLength,
+  formatLengthShort,
+  formatArea,
+  getFloorLabel,
+  getVastuZone,
+  compassToCanvasEdge,
+  clamp,
+  snapTo,
+} from '../utils/units';
+
+const PX_PER_FT = 14;
+const PAD = 72;
+
+function renderRoomOpenings(room, px, wallStrokePx) {
+  const openings = room.openings || [];
+  const x = room.x * px;
+  const y = room.y * px;
+  const w = room.w * px;
+  const d = room.d * px;
+
+  return openings.map((op) => {
+    const len = Math.min(op.width, op.wall === 'N' || op.wall === 'S' ? room.w - 0.5 : room.d - 0.5) * px;
+    const off = clamp(op.offset ?? 0.5, 0.12, 0.88);
+    let cx = x;
+    let cy = y;
+    let horizontal = true;
+
+    if (op.wall === 'N') {
+      cx = x + w * off;
+      cy = y;
+      horizontal = true;
+    } else if (op.wall === 'S') {
+      cx = x + w * off;
+      cy = y + d;
+      horizontal = true;
+    } else if (op.wall === 'W') {
+      cx = x;
+      cy = y + d * off;
+      horizontal = false;
+    } else {
+      cx = x + w;
+      cy = y + d * off;
+      horizontal = false;
+    }
+
+    const half = len / 2;
+    if (op.kind === 'window') {
+      return (
+        <g key={op.id} pointerEvents="none">
+          {horizontal ? (
+            <>
+              <rect x={cx - half} y={cy - wallStrokePx / 2 - 1} width={len} height={wallStrokePx + 2} fill="#eef7fb" />
+              <line x1={cx - half} y1={cy - 2} x2={cx + half} y2={cy - 2} stroke="#3c7e96" strokeWidth={1.6} />
+              <line x1={cx - half} y1={cy + 2} x2={cx + half} y2={cy + 2} stroke="#3c7e96" strokeWidth={1.6} />
+            </>
+          ) : (
+            <>
+              <rect x={cx - wallStrokePx / 2 - 1} y={cy - half} width={wallStrokePx + 2} height={len} fill="#eef7fb" />
+              <line x1={cx - 2} y1={cy - half} x2={cx - 2} y2={cy + half} stroke="#3c7e96" strokeWidth={1.6} />
+              <line x1={cx + 2} y1={cy - half} x2={cx + 2} y2={cy + half} stroke="#3c7e96" strokeWidth={1.6} />
+            </>
+          )}
+        </g>
+      );
+    }
+
+    if (op.kind === 'arch') {
+      return (
+        <g key={op.id} pointerEvents="none">
+          {horizontal ? (
+            <rect x={cx - half} y={cy - wallStrokePx / 2 - 1} width={len} height={wallStrokePx + 2} fill="#fffaf0" />
+          ) : (
+            <rect x={cx - wallStrokePx / 2 - 1} y={cy - half} width={wallStrokePx + 2} height={len} fill="#fffaf0" />
+          )}
+          <line
+            x1={horizontal ? cx - half : cx}
+            y1={horizontal ? cy : cy - half}
+            x2={horizontal ? cx + half : cx}
+            y2={horizontal ? cy : cy + half}
+            stroke="#b88635"
+            strokeWidth={1.5}
+            strokeDasharray="4 3"
+          />
+        </g>
+      );
+    }
+
+    // Door with quarter-circle swing arc
+    const r = Math.min(len, 42);
+    let swingPath = '';
+    let hingeX = cx;
+    let hingeY = cy;
+    let leafX2 = cx;
+    let leafY2 = cy;
+
+    if (op.wall === 'S') {
+      hingeX = cx - half;
+      hingeY = cy;
+      leafX2 = hingeX;
+      leafY2 = hingeY - r;
+      swingPath = `M ${hingeX + r} ${hingeY} A ${r} ${r} 0 0 0 ${leafX2} ${leafY2}`;
+    } else if (op.wall === 'N') {
+      hingeX = cx - half;
+      hingeY = cy;
+      leafX2 = hingeX;
+      leafY2 = hingeY + r;
+      swingPath = `M ${hingeX + r} ${hingeY} A ${r} ${r} 0 0 1 ${leafX2} ${leafY2}`;
+    } else if (op.wall === 'W') {
+      hingeX = cx;
+      hingeY = cy - half;
+      leafX2 = hingeX + r;
+      leafY2 = hingeY;
+      swingPath = `M ${hingeX} ${hingeY + r} A ${r} ${r} 0 0 0 ${leafX2} ${leafY2}`;
+    } else {
+      hingeX = cx;
+      hingeY = cy - half;
+      leafX2 = hingeX - r;
+      leafY2 = hingeY;
+      swingPath = `M ${hingeX} ${hingeY + r} A ${r} ${r} 0 0 1 ${leafX2} ${leafY2}`;
+    }
+
+    return (
+      <g key={op.id} pointerEvents="none">
+        {horizontal ? (
+          <rect x={cx - half} y={cy - wallStrokePx / 2 - 1} width={len} height={wallStrokePx + 2} fill="#fdfbf7" />
+        ) : (
+          <rect x={cx - wallStrokePx / 2 - 1} y={cy - half} width={wallStrokePx + 2} height={len} fill="#fdfbf7" />
+        )}
+        <path d={swingPath} fill="none" stroke="#9d4d31" strokeWidth={1.1} strokeDasharray="3 2" opacity={0.85} />
+        <line x1={hingeX} y1={hingeY} x2={leafX2} y2={leafY2} stroke="#8a3d23" strokeWidth={2.2} strokeLinecap="round" />
+      </g>
+    );
+  });
+}
+
+function renderCompassBadge(x, y, roadFacing) {
+  // North arrow angle in SVG (0 deg = up).
+  // Road is at bottom (SVG down).
+  const northEdge = compassToCanvasEdge('N', roadFacing);
+  const rotation = northEdge === 'N' ? 0 : northEdge === 'E' ? 90 : northEdge === 'S' ? 180 : 270;
+
+  return (
+    <g transform={`translate(${x}, ${y})`}>
+      <circle cx={0} cy={0} r={22} fill="rgba(255,255,255,0.92)" stroke="#c8beac" strokeWidth={1.2} />
+      <g transform={`rotate(${rotation})`}>
+        <polygon points="0,-16 -5,-2 0,-5 5,-2" fill="#b85032" />
+        <polygon points="0,16 -4,3 0,6 4,3" fill="#535c56" opacity={0.5} />
+        <text
+          x={0}
+          y={-18}
+          textAnchor="middle"
+          fontSize="9"
+          fontWeight="700"
+          fill="#b85032"
+          fontFamily="JetBrains Mono, monospace"
+          transform={`rotate(${-rotation}, 0, -18)`}
+        >
+          N
+        </text>
+      </g>
+    </g>
+  );
+}
+
+/**
+ * Reusable pure SVG renderer used by both the interactive canvas
+ * and the printable Architect Vision Brief modal.
+ */
+export function FloorPlanDrawing({
+  plan,
+  floor,
+  unitSystem = 'indian',
+  overlays = { setbacks: true, dimensions: true, furniture: true, vastu: false, sunPath: false },
+  selectedRoomId = null,
+  interactive = false,
+  onSelectRoom,
+  onStartDrag,
+  onStartResize,
+}) {
+  const { width, depth, roadFacing, setbacks } = plan.plot;
+  const plotW = width * PX_PER_FT;
+  const plotD = depth * PX_PER_FT;
+  const rooms = plan.rooms.filter((r) => r.floor === floor);
+  const wallStrokePx = Math.max(4, (plan.plot.outerWallIn / 12) * PX_PER_FT * 0.55);
+
+  const facingLabel =
+    roadFacing === 'N' ? 'NORTH' : roadFacing === 'E' ? 'EAST' : roadFacing === 'S' ? 'SOUTH' : 'WEST';
+
+  // Compass edges for sun & breeze overlay
+  const eastEdge = compassToCanvasEdge('E', roadFacing);
+  const westEdge = compassToCanvasEdge('W', roadFacing);
+  const swEdge = compassToCanvasEdge('S', roadFacing);
+
+  const edgeMid = (edge) => {
+    if (edge === 'N') return { x: plotW / 2, y: -18 };
+    if (edge === 'S') return { x: plotW / 2, y: plotD + 18 };
+    if (edge === 'W') return { x: -24, y: plotD / 2 };
+    return { x: plotW + 24, y: plotD / 2 };
+  };
+
+  return (
+    <g>
+      <defs>
+        <pattern id={`hatch-${floor}`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="8" stroke="#6d8d78" strokeWidth="1.2" opacity="0.45" />
+        </pattern>
+        <pattern id={`grid-${floor}`} width={PX_PER_FT} height={PX_PER_FT} patternUnits="userSpaceOnUse">
+          <path d={`M ${PX_PER_FT} 0 L 0 0 0 ${PX_PER_FT}`} fill="none" stroke="#dfd8ca" strokeWidth="0.6" />
+        </pattern>
+        <pattern id={`grid5-${floor}`} width={PX_PER_FT * 5} height={PX_PER_FT * 5} patternUnits="userSpaceOnUse">
+          <rect width={PX_PER_FT * 5} height={PX_PER_FT * 5} fill={`url(#grid-${floor})`} />
+          <path
+            d={`M ${PX_PER_FT * 5} 0 L 0 0 0 ${PX_PER_FT * 5}`}
+            fill="none"
+            stroke="#cfc5b2"
+            strokeWidth="1"
+          />
+        </pattern>
+      </defs>
+
+      {/* Plot paper background + drafting grid */}
+      <rect x={0} y={0} width={plotW} height={plotD} fill="#fdfaf3" stroke="#1e2420" strokeWidth={2.5} />
+      <rect x={0} y={0} width={plotW} height={plotD} fill={`url(#grid5-${floor})`} pointerEvents="none" />
+
+      {/* Road strip along bottom */}
+      <g pointerEvents="none">
+        <rect x={-18} y={plotD + 16} width={plotW + 36} height={32} rx={3} fill="#3d4340" />
+        <line
+          x1={-10}
+          y1={plotD + 32}
+          x2={plotW + 10}
+          y2={plotD + 32}
+          stroke="#e8dcc4"
+          strokeWidth={1.5}
+          strokeDasharray="12 10"
+          opacity={0.7}
+        />
+        <text
+          x={plotW / 2}
+          y={plotD + 36}
+          textAnchor="middle"
+          fill="#f5f1e8"
+          fontSize="10.5"
+          fontWeight="700"
+          letterSpacing="0.16em"
+          fontFamily="JetBrains Mono, monospace"
+        >
+          APPROACH ROAD ({facingLabel} FACING)
+        </text>
+      </g>
+
+      {/* Plot perimeter dimension lines */}
+      <g pointerEvents="none" fontFamily="JetBrains Mono, monospace" fontSize="11" fill="#535c56">
+        {/* Top width */}
+        <line x1={0} y1={-16} x2={plotW} y2={-16} stroke="#8b8375" strokeWidth={1} />
+        <line x1={0} y1={-22} x2={0} y2={-10} stroke="#8b8375" strokeWidth={1} />
+        <line x1={plotW} y1={-22} x2={plotW} y2={-10} stroke="#8b8375" strokeWidth={1} />
+        <rect x={plotW / 2 - 34} y={-25} width={68} height={16} fill="#f5f1e8" rx={3} />
+        <text x={plotW / 2} y={-13} textAnchor="middle" fontWeight="600" fill="#1e2420">
+          {formatLength(width, unitSystem)}
+        </text>
+
+        {/* Left depth */}
+        <line x1={-20} y1={0} x2={-20} y2={plotD} stroke="#8b8375" strokeWidth={1} />
+        <line x1={-26} y1={0} x2={-14} y2={0} stroke="#8b8375" strokeWidth={1} />
+        <line x1={-26} y1={plotD} x2={-14} y2={plotD} stroke="#8b8375" strokeWidth={1} />
+        <g transform={`translate(${-24}, ${plotD / 2}) rotate(-90)`}>
+          <rect x={-34} y={-10} width={68} height={16} fill="#f5f1e8" rx={3} />
+          <text x={0} y={2} textAnchor="middle" fontWeight="600" fill="#1e2420">
+            {formatLength(depth, unitSystem)}
+          </text>
+        </g>
+      </g>
+
+      {/* CMDA/DTCP Setback envelope */}
+      {overlays.setbacks && (
+        <g pointerEvents="none">
+          <rect
+            x={setbacks.left * PX_PER_FT}
+            y={setbacks.rear * PX_PER_FT}
+            width={Math.max(0, (width - setbacks.left - setbacks.right) * PX_PER_FT)}
+            height={Math.max(0, (depth - setbacks.rear - setbacks.front) * PX_PER_FT)}
+            fill="none"
+            stroke="#b85032"
+            strokeWidth={1.3}
+            strokeDasharray="6 5"
+            opacity={0.7}
+          />
+          <text
+            x={setbacks.left * PX_PER_FT + 4}
+            y={setbacks.rear * PX_PER_FT - 5}
+            fontSize="8.5"
+            fontFamily="JetBrains Mono, monospace"
+            fill="#b85032"
+            fontWeight="600"
+          >
+            BUILDABLE ENVELOPE (SETBACKS)
+          </text>
+        </g>
+      )}
+
+      {/* Rooms */}
+      {rooms.map((room) => {
+        const meta = ROOM_TYPE_MAP[room.type] || { fill: '#f0ebe1' };
+        const rx = room.x * PX_PER_FT;
+        const ry = room.y * PX_PER_FT;
+        const rw = room.w * PX_PER_FT;
+        const rd = room.d * PX_PER_FT;
+        const isSelected = interactive && selectedRoomId === room.id;
+        const isStair = room.type === 'staircase';
+        const isOpen = room.openToSky;
+        const isSemi = room.semiOpen;
+        const area = room.w * room.d;
+
+        return (
+          <g
+            key={room.id}
+            data-room-id={room.id}
+            style={{ cursor: interactive ? 'move' : 'default' }}
+            onPointerDown={
+              interactive
+                ? (e) => {
+                    e.stopPropagation();
+                    onSelectRoom?.(room.id);
+                    onStartDrag?.(e, room);
+                  }
+                : undefined
+            }
+          >
+            <rect
+              x={rx}
+              y={ry}
+              width={rw}
+              height={rd}
+              fill={meta.fill}
+              stroke={isSelected ? '#b85032' : '#2a302c'}
+              strokeWidth={isSelected ? wallStrokePx * 0.75 : isSemi ? 2 : wallStrokePx * 0.65}
+              strokeDasharray={isSemi ? '7 4' : undefined}
+            />
+
+            {/* Open-to-sky hatch (Mutram / Sump) */}
+            {isOpen && (
+              <>
+                <rect x={rx + 2} y={ry + 2} width={Math.max(0, rw - 4)} height={Math.max(0, rd - 4)} fill={`url(#hatch-${floor})`} pointerEvents="none" />
+                <line x1={rx + 4} y1={ry + 4} x2={rx + rw - 4} y2={ry + rd - 4} stroke="#4e7860" strokeWidth={0.9} strokeDasharray="4 4" pointerEvents="none" />
+                <line x1={rx + rw - 4} y1={ry + 4} x2={rx + 4} y2={ry + rd - 4} stroke="#4e7860" strokeWidth={0.9} strokeDasharray="4 4" pointerEvents="none" />
+              </>
+            )}
+
+            {/* Staircase treads */}
+            {isStair && (
+              <g pointerEvents="none" opacity={0.6}>
+                {Array.from({ length: Math.max(4, Math.floor(rd / 14)) }).map((_, i, arr) => {
+                  const ty = ry + ((i + 1) * rd) / (arr.length + 1);
+                  return <line key={i} x1={rx + 6} y1={ty} x2={rx + rw - 6} y2={ty} stroke="#4a4a44" strokeWidth={1.1} />;
+                })}
+                <line x1={rx + rw / 2} y1={ry + rd - 12} x2={rx + rw / 2} y2={ry + 14} stroke="#b85032" strokeWidth={1.3} />
+                <polygon
+                  points={`${rx + rw / 2},${ry + 10} ${rx + rw / 2 - 4},${ry + 18} ${rx + rw / 2 + 4},${ry + 18}`}
+                  fill="#b85032"
+                />
+              </g>
+            )}
+
+            {/* Furniture blocks */}
+            {overlays.furniture &&
+              (room.furniture || []).map((fu) => {
+                const fmeta = FURNITURE_MAP[fu.preset];
+                return (
+                  <rect
+                    key={fu.id}
+                    x={rx + fu.x * PX_PER_FT}
+                    y={ry + fu.y * PX_PER_FT}
+                    width={fu.w * PX_PER_FT}
+                    height={fu.d * PX_PER_FT}
+                    rx={3}
+                    fill={fmeta?.color || '#7c847d'}
+                    fillOpacity={0.28}
+                    stroke={fmeta?.color || '#5e6660'}
+                    strokeWidth={1}
+                    pointerEvents="none"
+                  />
+                );
+              })}
+
+            {/* Room labels */}
+            <g pointerEvents="none" textAnchor="middle">
+              <text
+                x={rx + rw / 2}
+                y={ry + rd / 2 - (overlays.dimensions ? 4 : -4)}
+                fontSize={Math.min(13, Math.max(8.5, Math.min(rw, rd) * 0.14))}
+                fontWeight="700"
+                fill="#1e2420"
+                fontFamily="Plus Jakarta Sans, sans-serif"
+              >
+                {room.label}
+              </text>
+              {overlays.dimensions && (
+                <>
+                  <text
+                    x={rx + rw / 2}
+                    y={ry + rd / 2 + 9}
+                    fontSize={Math.min(10, Math.max(7.5, Math.min(rw, rd) * 0.11))}
+                    fontFamily="JetBrains Mono, monospace"
+                    fill="#4c5650"
+                    fontWeight="500"
+                  >
+                    {formatLengthShort(room.w, unitSystem)} × {formatLengthShort(room.d, unitSystem)}
+                  </text>
+                  {rw > 62 && rd > 48 && (
+                    <text
+                      x={rx + rw / 2}
+                      y={ry + rd / 2 + 21}
+                      fontSize="8.5"
+                      fontFamily="JetBrains Mono, monospace"
+                      fill="#7b837d"
+                    >
+                      {formatArea(area, unitSystem)}
+                    </text>
+                  )}
+                </>
+              )}
+            </g>
+
+            {/* Doors, Windows & Arches */}
+            {renderRoomOpenings(room, PX_PER_FT, wallStrokePx)}
+
+            {/* Selection highlight & Resize handles */}
+            {isSelected && (
+              <g>
+                <rect
+                  x={rx - 2}
+                  y={ry - 2}
+                  width={rw + 4}
+                  height={rd + 4}
+                  fill="none"
+                  stroke="#b85032"
+                  strokeWidth={1.6}
+                  strokeDasharray="4 2"
+                  pointerEvents="none"
+                />
+                {[
+                  { dir: 'nw', hx: rx, hy: ry, cursor: 'nwse-resize' },
+                  { dir: 'ne', hx: rx + rw, hy: ry, cursor: 'nesw-resize' },
+                  { dir: 'sw', hx: rx, hy: ry + rd, cursor: 'nesw-resize' },
+                  { dir: 'se', hx: rx + rw, hy: ry + rd, cursor: 'nwse-resize' },
+                  { dir: 'e', hx: rx + rw, hy: ry + rd / 2, cursor: 'ew-resize' },
+                  { dir: 's', hx: rx + rw / 2, hy: ry + rd, cursor: 'ns-resize' },
+                ].map((h) => (
+                  <rect
+                    key={h.dir}
+                    x={h.hx - 5}
+                    y={h.hy - 5}
+                    width={10}
+                    height={10}
+                    rx={2}
+                    fill="#ffffff"
+                    stroke="#b85032"
+                    strokeWidth={2}
+                    style={{ cursor: h.cursor }}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      onStartResize?.(e, room, h.dir);
+                    }}
+                  />
+                ))}
+              </g>
+            )}
+          </g>
+        );
+      })}
+
+      {/* Vastu 3x3 Overlay */}
+      {overlays.vastu && (
+        <g pointerEvents="none">
+          {[1, 2].map((i) => (
+            <React.Fragment key={i}>
+              <line
+                x1={(plotW * i) / 3}
+                y1={0}
+                x2={(plotW * i) / 3}
+                y2={plotD}
+                stroke="#b88635"
+                strokeWidth={1.3}
+                strokeDasharray="5 4"
+                opacity={0.8}
+              />
+              <line
+                x1={0}
+                y1={(plotD * i) / 3}
+                x2={plotW}
+                y2={(plotD * i) / 3}
+                stroke="#b88635"
+                strokeWidth={1.3}
+                strokeDasharray="5 4"
+                opacity={0.8}
+              />
+            </React.Fragment>
+          ))}
+          {[0, 1, 2].map((row) =>
+            [0, 1, 2].map((col) => {
+              const cx = (col + 0.5) / 3;
+              const cy = (row + 0.5) / 3;
+              const z = getVastuZone(cx, cy, roadFacing);
+              return (
+                <g key={`${row}-${col}`} transform={`translate(${cx * plotW}, ${cy * plotD})`}>
+                  <rect x={-42} y={-14} width={84} height={24} rx={4} fill="rgba(245, 237, 219, 0.88)" stroke="#d9bc84" strokeWidth={0.8} />
+                  <text
+                    x={0}
+                    y={-2}
+                    textAnchor="middle"
+                    fontSize="8.5"
+                    fontWeight="700"
+                    fill="#875f1a"
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {z.code} · {z.sanskrit.toUpperCase()}
+                  </text>
+                  <text x={0} y={7} textAnchor="middle" fontSize="6.8" fill="#8f6c2e">
+                    {z.code === 'NE'
+                      ? 'Pooja / Entry'
+                      : z.code === 'SE'
+                      ? 'Kitchen (Agni)'
+                      : z.code === 'SW'
+                      ? 'Master Bed'
+                      : z.code === 'NW'
+                      ? 'Guest / Bath'
+                      : z.code === 'C'
+                      ? 'Keep Open / Mutram'
+                      : z.name}
+                  </text>
+                </g>
+              );
+            })
+          )}
+        </g>
+      )}
+
+      {/* South India Sun-Path & Monsoon Breeze Overlay */}
+      {overlays.sunPath && (
+        <g pointerEvents="none">
+          {/* Morning East Sun */}
+          <g transform={`translate(${edgeMid(eastEdge).x}, ${edgeMid(eastEdge).y})`}>
+            <circle r={12} fill="#f7c95c" opacity={0.9} stroke="#b88635" strokeWidth={1.2} />
+            <text y={3} textAnchor="middle" fontSize="7" fontWeight="700" fill="#5e4009" fontFamily="JetBrains Mono, monospace">
+              AM
+            </text>
+          </g>
+          {/* Harsh West Afternoon Heat */}
+          <g transform={`translate(${edgeMid(westEdge).x}, ${edgeMid(westEdge).y})`}>
+            <circle r={13} fill="#d9603b" opacity={0.9} stroke="#8f3016" strokeWidth={1.2} />
+            <text y={3} textAnchor="middle" fontSize="7" fontWeight="700" fill="#fff" fontFamily="JetBrains Mono, monospace">
+              PM
+            </text>
+          </g>
+          {/* Breeze Indicator */}
+          <g transform={`translate(${plotW + 10}, ${-10})`}>
+            <text
+              x={0}
+              y={-18}
+              textAnchor="end"
+              fontSize="8.5"
+              fontWeight="700"
+              fill="#2f664f"
+              fontFamily="JetBrains Mono, monospace"
+            >
+              AM = Cool East Light · PM = Shade West Wall
+            </text>
+          </g>
+          <text
+            x={edgeMid(swEdge).x}
+            y={plotD + 60}
+            textAnchor="middle"
+            fontSize="9"
+            fontWeight="600"
+            fill="#2f664f"
+            fontFamily="JetBrains Mono, monospace"
+          >
+            SW/NE MONSOON CROSS-VENTILATION AXIS
+          </text>
+        </g>
+      )}
+
+      {/* Compass Rose */}
+      {renderCompassBadge(plotW + 40, 24, roadFacing)}
+    </g>
+  );
+}
+
+export default function FloorPlan2D({
+  plan,
+  activeFloor,
+  onActiveFloorChange,
+  selectedRoomId,
+  onSelectRoom,
+  onUpdateRoom,
+  onCommitHistory,
+  overlays,
+  gridSnap,
+  unitSystem,
+}) {
+  const svgRef = useRef(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const interactionRef = useRef(null);
+
+  const plotW = plan.plot.width * PX_PER_FT;
+  const plotD = plan.plot.depth * PX_PER_FT;
+  const baseW = plotW + PAD * 2 + 28;
+  const baseH = plotD + PAD * 2 + 30;
+
+  const viewBoxW = baseW / zoom;
+  const viewBoxH = baseH / zoom;
+  const viewBoxX = -PAD + pan.x + (baseW - viewBoxW) / 2;
+  const viewBoxY = -PAD + pan.y + (baseH - viewBoxH) / 2;
+
+  const clientToWorldFt = useCallback((clientX, clientY) => {
+    const svg = svgRef.current;
+    if (!svg) return { x: 0, y: 0 };
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return { x: 0, y: 0 };
+    const p = pt.matrixTransform(ctm.inverse());
+    return { x: p.x / PX_PER_FT, y: p.y / PX_PER_FT };
+  }, []);
+
+  const handleStartDrag = (e, room) => {
+    onCommitHistory?.();
+    const start = clientToWorldFt(e.clientX, e.clientY);
+    interactionRef.current = {
+      mode: 'drag',
+      roomId: room.id,
+      startFt: start,
+      origin: { x: room.x, y: room.y, w: room.w, d: room.d },
+    };
+  };
+
+  const handleStartResize = (e, room, dir) => {
+    onCommitHistory?.();
+    const start = clientToWorldFt(e.clientX, e.clientY);
+    interactionRef.current = {
+      mode: 'resize',
+      dir,
+      roomId: room.id,
+      startFt: start,
+      origin: { x: room.x, y: room.y, w: room.w, d: room.d },
+    };
+  };
+
+  const handleBgPointerDown = (e) => {
+    if (e.target === svgRef.current || e.target.dataset?.bg === 'true') {
+      onSelectRoom(null);
+      interactionRef.current = {
+        mode: 'pan',
+        startX: e.clientX,
+        startY: e.clientY,
+        originPan: { ...pan },
+      };
+    }
+  };
+
+  useEffect(() => {
+    const handleMove = (e) => {
+      const state = interactionRef.current;
+      if (!state) return;
+
+      if (state.mode === 'pan') {
+        const dxPx = e.clientX - state.startX;
+        const dyPx = e.clientY - state.startY;
+        const svg = svgRef.current;
+        const scale = svg ? viewBoxW / Math.max(1, svg.clientWidth) : 1;
+        setPan({
+          x: state.originPan.x - dxPx * scale,
+          y: state.originPan.y - dyPx * scale,
+        });
+        return;
+      }
+
+      const curr = clientToWorldFt(e.clientX, e.clientY);
+      const dx = curr.x - state.startFt.x;
+      const dy = curr.y - state.startFt.y;
+      const { x, y, w, d } = state.origin;
+
+      if (state.mode === 'drag') {
+        const nx = clamp(snapTo(x + dx, gridSnap), 0, Math.max(0, plan.plot.width - w));
+        const ny = clamp(snapTo(y + dy, gridSnap), 0, Math.max(0, plan.plot.depth - d));
+        onUpdateRoom(state.roomId, { x: nx, y: ny }, { skipHistory: true });
+      } else if (state.mode === 'resize') {
+        let nx = x;
+        let ny = y;
+        let nw = w;
+        let nd = d;
+        const minSize = 3;
+
+        if (state.dir.includes('e')) {
+          nw = clamp(snapTo(w + dx, gridSnap), minSize, plan.plot.width - x);
+        }
+        if (state.dir.includes('s')) {
+          nd = clamp(snapTo(d + dy, gridSnap), minSize, plan.plot.depth - y);
+        }
+        if (state.dir.includes('w')) {
+          const right = x + w;
+          nx = clamp(snapTo(x + dx, gridSnap), 0, right - minSize);
+          nw = right - nx;
+        }
+        if (state.dir.includes('n')) {
+          const bottom = y + d;
+          ny = clamp(snapTo(y + dy, gridSnap), 0, bottom - minSize);
+          nd = bottom - ny;
+        }
+        onUpdateRoom(state.roomId, { x: nx, y: ny, w: nw, d: nd }, { skipHistory: true });
+      }
+    };
+
+    const handleUp = () => {
+      interactionRef.current = null;
+    };
+
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+    };
+  }, [clientToWorldFt, gridSnap, onUpdateRoom, plan.plot.depth, plan.plot.width, viewBoxW]);
+
+  const handleWheel = (e) => {
+    if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0) {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 0.91;
+      setZoom((z) => clamp(z * factor, 0.5, 2.8));
+    }
+  };
+
+  return (
+    <section className="pane" aria-label="2D Floor Plan Studio">
+      <div className="pane-header">
+        <div className="pane-header-left">
+          <span className="pane-badge">2D Studio</span>
+          <span className="pane-title">{getFloorLabel(activeFloor)}</span>
+        </div>
+        <div className="pane-header-right">
+          {Array.from({ length: plan.plot.floors }).map((_, idx) => (
+            <button
+              key={idx}
+              id={`canvas-floor-${idx}`}
+              type="button"
+              className={`hud-btn ${activeFloor === idx ? 'active' : ''}`}
+              onClick={() => onActiveFloorChange(idx)}
+            >
+              {idx === 0 ? 'GF' : idx === 1 ? '1F' : '2F'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="canvas-2d-wrap" onWheel={handleWheel}>
+        <svg
+          ref={svgRef}
+          id="floor-plan-svg"
+          className="canvas-2d-svg"
+          viewBox={`${viewBoxX} ${viewBoxY} ${viewBoxW} ${viewBoxH}`}
+          preserveAspectRatio="xMidYMid meet"
+          onPointerDown={handleBgPointerDown}
+        >
+          <rect
+            data-bg="true"
+            x={viewBoxX - 400}
+            y={viewBoxY - 400}
+            width={viewBoxW + 800}
+            height={viewBoxH + 800}
+            fill="transparent"
+          />
+          <FloorPlanDrawing
+            plan={plan}
+            floor={activeFloor}
+            unitSystem={unitSystem}
+            overlays={overlays}
+            selectedRoomId={selectedRoomId}
+            interactive
+            onSelectRoom={onSelectRoom}
+            onStartDrag={handleStartDrag}
+            onStartResize={handleStartResize}
+          />
+        </svg>
+
+        <div className="canvas-2d-footer">
+          <div className="canvas-chip">
+            <Compass size={12} color="#b85032" />
+            Snap: {gridSnap === 0.5 ? `6"` : `1'`} · Drag room or pull corner handle
+          </div>
+
+          <div className="zoom-bar">
+            <button
+              type="button"
+              onClick={() => setZoom((z) => clamp(z / 1.15, 0.5, 2.8))}
+              title="Zoom out"
+              aria-label="Zoom out"
+            >
+              <ZoomOut size={14} />
+            </button>
+            <span className="zoom-readout">{Math.round(zoom * 100)}%</span>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => clamp(z * 1.15, 0.5, 2.8))}
+              title="Zoom in"
+              aria-label="Zoom in"
+            >
+              <ZoomIn size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setZoom(1);
+                setPan({ x: 0, y: 0 });
+              }}
+              title="Fit to plot"
+              aria-label="Fit to plot"
+            >
+              <Maximize2 size={13} />
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

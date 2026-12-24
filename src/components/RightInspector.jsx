@@ -1,0 +1,385 @@
+import React from 'react';
+import {
+  Trash2,
+  Copy,
+  X,
+  CheckCircle2,
+  AlertTriangle,
+  Info,
+  IndianRupee,
+} from 'lucide-react';
+import { FLOOR_FINISHES, ROOM_TYPES, FURNITURE_MAP } from '../data/catalog';
+import {
+  COST_TIERS,
+  calculatePlanMetrics,
+  evaluateDesignChecks,
+  formatArea,
+  formatINR,
+  formatLengthShort,
+  getFloorShortLabel,
+  canvasEdgeToCompass,
+} from '../utils/units';
+
+export default function RightInspector({
+  plan,
+  selectedRoom,
+  onClearSelection,
+  onUpdateRoom,
+  onDeleteRoom,
+  onDuplicateRoom,
+  onRemoveOpening,
+  onRemoveFurniture,
+  unitSystem,
+  costTier,
+  onCostTierChange,
+}) {
+  const metrics = calculatePlanMetrics(plan, costTier);
+  const checks = evaluateDesignChecks(plan);
+
+  return (
+    <aside className="rail rail-right" aria-label="Inspector and Indian metrics">
+      <div className="rail-scroll">
+        {/* Selected Room Inspector */}
+        {selectedRoom && (
+          <div className="panel-section">
+            <div className="section-label">
+              <span>Selected Room · {getFloorShortLabel(selectedRoom.floor)}</span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon"
+                style={{ height: 22, minWidth: 22, padding: 2 }}
+                onClick={onClearSelection}
+                title="Close room inspector"
+              >
+                <X size={13} />
+              </button>
+            </div>
+
+            <div className="field">
+              <label htmlFor="room-label-input">Room Name</label>
+              <input
+                id="room-label-input"
+                className="input"
+                type="text"
+                value={selectedRoom.label}
+                onChange={(e) => onUpdateRoom(selectedRoom.id, { label: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="room-type-select">Room Category</label>
+              <select
+                id="room-type-select"
+                className="select"
+                value={selectedRoom.type}
+                onChange={(e) => onUpdateRoom(selectedRoom.id, { type: e.target.value })}
+              >
+                {ROOM_TYPES.map((rt) => (
+                  <option key={rt.id} value={rt.id}>
+                    {rt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field-grid-4">
+              <div className="field">
+                <label>X (ft)</label>
+                <input
+                  className="input input-mono"
+                  type="number"
+                  step="0.5"
+                  value={selectedRoom.x}
+                  onChange={(e) =>
+                    onUpdateRoom(selectedRoom.id, { x: Math.max(0, Number(e.target.value) || 0) })
+                  }
+                />
+              </div>
+              <div className="field">
+                <label>Y (ft)</label>
+                <input
+                  className="input input-mono"
+                  type="number"
+                  step="0.5"
+                  value={selectedRoom.y}
+                  onChange={(e) =>
+                    onUpdateRoom(selectedRoom.id, { y: Math.max(0, Number(e.target.value) || 0) })
+                  }
+                />
+              </div>
+              <div className="field">
+                <label>W (ft)</label>
+                <input
+                  className="input input-mono"
+                  type="number"
+                  min="3"
+                  step="0.5"
+                  value={selectedRoom.w}
+                  onChange={(e) =>
+                    onUpdateRoom(selectedRoom.id, { w: Math.max(3, Number(e.target.value) || 3) })
+                  }
+                />
+              </div>
+              <div className="field">
+                <label>D (ft)</label>
+                <input
+                  className="input input-mono"
+                  type="number"
+                  min="3"
+                  step="0.5"
+                  value={selectedRoom.d}
+                  onChange={(e) =>
+                    onUpdateRoom(selectedRoom.id, { d: Math.max(3, Number(e.target.value) || 3) })
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="field-grid" style={{ alignItems: 'center' }}>
+              <label className="toggle-row" style={{ padding: '4px 7px' }}>
+                <span style={{ fontSize: 11, fontWeight: 600 }}>Open to Sky</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(selectedRoom.openToSky)}
+                  onChange={(e) =>
+                    onUpdateRoom(selectedRoom.id, { openToSky: e.target.checked, semiOpen: false })
+                  }
+                />
+              </label>
+              <label className="toggle-row" style={{ padding: '4px 7px' }}>
+                <span style={{ fontSize: 11, fontWeight: 600 }}>Semi-Open</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(selectedRoom.semiOpen)}
+                  onChange={(e) =>
+                    onUpdateRoom(selectedRoom.id, { semiOpen: e.target.checked, openToSky: false })
+                  }
+                />
+              </label>
+            </div>
+
+            <div className="field">
+              <label>Indian Flooring (live 3D preview)</label>
+              <div className="swatch-grid">
+                {FLOOR_FINISHES.map((ff) => (
+                  <button
+                    key={ff.id}
+                    type="button"
+                    className={`swatch-option ${selectedRoom.finish === ff.id ? 'active' : ''}`}
+                    onClick={() => onUpdateRoom(selectedRoom.id, { finish: ff.id })}
+                    title={`${ff.label} · ${ff.pricePerSqft}/sq.ft`}
+                  >
+                    <span className="swatch-circle" style={{ background: ff.color }} />
+                    <span>{ff.shortLabel}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {selectedRoom.openings?.length > 0 && (
+              <div className="field">
+                <label>Doors &amp; Windows ({selectedRoom.openings.length})</label>
+                <div className="item-chip-list">
+                  {selectedRoom.openings.map((op) => (
+                    <div className="item-chip" key={op.id}>
+                      <span>
+                        <strong style={{ textTransform: 'capitalize' }}>{op.kind}</strong> ·{' '}
+                        {canvasEdgeToCompass(op.wall, plan.plot.roadFacing)} wall ·{' '}
+                        <span className="mono">{formatLengthShort(op.width, unitSystem)}</span>
+                      </span>
+                      <button
+                        type="button"
+                        className="item-chip-remove"
+                        onClick={() => onRemoveOpening(selectedRoom.id, op.id)}
+                        aria-label="Remove opening"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {selectedRoom.furniture?.length > 0 && (
+              <div className="field">
+                <label>Furniture ({selectedRoom.furniture.length})</label>
+                <div className="item-chip-list">
+                  {selectedRoom.furniture.map((fu) => (
+                    <div className="item-chip" key={fu.id}>
+                      <span>{FURNITURE_MAP[fu.preset]?.label || fu.preset}</span>
+                      <button
+                        type="button"
+                        className="item-chip-remove"
+                        onClick={() => onRemoveFurniture(selectedRoom.id, fu.id)}
+                        aria-label="Remove furniture"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="field">
+              <label htmlFor="room-notes">Architect Notes</label>
+              <textarea
+                id="room-notes"
+                className="textarea"
+                value={selectedRoom.notes || ''}
+                placeholder="Ceiling fan point, wardrobe depth, material preference..."
+                onChange={(e) => onUpdateRoom(selectedRoom.id, { notes: e.target.value })}
+              />
+            </div>
+
+            <div className="field-grid">
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => onDuplicateRoom(selectedRoom.id)}
+              >
+                <Copy size={12} /> Duplicate
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-danger"
+                onClick={() => onDeleteRoom(selectedRoom.id)}
+              >
+                <Trash2 size={12} /> Delete
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Indian Plot & Area Metrics */}
+        <div className="panel-section">
+          <div className="section-label">
+            <span>Indian Plot &amp; Area Summary</span>
+          </div>
+          <div className="metrics-primary">
+            <div className="metric-hero">
+              <div>
+                <div className="metric-k">Total Plot Area</div>
+                <div className="metric-hero-val">{formatArea(metrics.plotArea, unitSystem)}</div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div className="metric-hero-sub">{metrics.plotCents.toFixed(2)} Cents</div>
+                <div style={{ fontSize: 10.5, color: 'var(--ink-muted)' }} className="mono">
+                  {metrics.plotGrounds.toFixed(2)} Ground
+                </div>
+              </div>
+            </div>
+
+            <div className="metric-kv-grid">
+              <div className="metric-kv">
+                <div className="metric-k">Built-Up Area</div>
+                <div className="metric-v">{formatArea(metrics.totalBuiltUp, unitSystem)}</div>
+              </div>
+              <div className="metric-kv">
+                <div className="metric-k">Est. Carpet (~82%)</div>
+                <div className="metric-v">{formatArea(metrics.carpetArea, unitSystem)}</div>
+              </div>
+              <div className="metric-kv">
+                <div className="metric-k">FSI Achieved</div>
+                <div className="metric-v">{metrics.fsi.toFixed(2)}</div>
+              </div>
+              <div className="metric-kv">
+                <div className="metric-k">Ground Coverage</div>
+                <div className="metric-v">
+                  {metrics.coveragePct.toFixed(0)}%{' '}
+                  <span style={{ fontSize: 10, color: 'var(--accent-palm)' }}>
+                    ({metrics.openPct.toFixed(0)}% open)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', fontSize: 10.5 }} className="mono">
+              {Object.entries(metrics.perFloor).map(([fIdx, area]) => (
+                <span
+                  key={fIdx}
+                  style={{
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border-hairline)',
+                    borderRadius: 4,
+                    padding: '2px 6px',
+                  }}
+                >
+                  {getFloorShortLabel(Number(fIdx))}: {Math.round(area).toLocaleString('en-IN')} sq.ft
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Indicative TN Construction Budget */}
+        <div className="panel-section">
+          <div className="section-label">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <IndianRupee size={11} /> TN Indicative Budget
+            </span>
+            <span className="mono">₹{metrics.tier.ratePerSqft}/sq.ft</span>
+          </div>
+
+          <div className="cost-box">
+            <div className="floor-pills">
+              {Object.values(COST_TIERS).map((t) => (
+                <button
+                  key={t.id}
+                  id={`cost-tier-${t.id}`}
+                  type="button"
+                  className={`pill-btn ${costTier === t.id ? 'active' : ''}`}
+                  style={{ fontSize: 10.5, padding: '4px 6px' }}
+                  onClick={() => onCostTierChange(t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <div>
+              <div className="cost-total">{formatINR(metrics.estimatedCost)}</div>
+              <div style={{ fontSize: 10.5, color: 'var(--ink-secondary)' }}>{metrics.tier.note}</div>
+            </div>
+
+            <div className="cost-bar" aria-hidden="true">
+              <div className="cost-bar-civil" style={{ width: `${metrics.tier.civilRatio * 100}%` }} />
+              <div
+                className="cost-bar-interior"
+                style={{ width: `${(1 - metrics.tier.civilRatio) * 100}%` }}
+              />
+            </div>
+
+            <div className="cost-legend mono">
+              <span>Civil: {formatINR(metrics.civilCost)}</span>
+              <span>Interiors: {formatINR(metrics.interiorCost)}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Vastu & Climate Insights */}
+        <div className="panel-section">
+          <div className="section-label">Vastu &amp; TN Climate Check</div>
+          <div className="check-list">
+            {checks.map((c, idx) => (
+              <div className={`check-item ${c.status}`} key={idx}>
+                {c.status === 'pass' ? (
+                  <CheckCircle2 size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+                ) : c.status === 'tip' ? (
+                  <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+                ) : (
+                  <Info size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+                )}
+                <div>
+                  <strong>{c.title}</strong>
+                  {c.detail}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}

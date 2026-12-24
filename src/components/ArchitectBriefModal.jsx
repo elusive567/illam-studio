@@ -1,0 +1,224 @@
+import React from 'react';
+import { Printer, X, Download } from 'lucide-react';
+import { FloorPlanDrawing } from './FloorPlan2D';
+import { FLOOR_FINISH_MAP, WALL_FINISH_MAP, ROOF_STYLES } from '../data/catalog';
+import {
+  calculatePlanMetrics,
+  evaluateDesignChecks,
+  formatArea,
+  formatINR,
+  formatLength,
+  formatLengthShort,
+  getFloorLabel,
+} from '../utils/units';
+
+const PX_PER_FT = 14;
+const PAD = 72;
+
+export default function ArchitectBriefModal({
+  plan,
+  snapshotUrl,
+  unitSystem,
+  costTier,
+  onClose,
+  onExportJson,
+}) {
+  const metrics = calculatePlanMetrics(plan, costTier);
+  const checks = evaluateDesignChecks(plan);
+  const { width, depth, roadFacing, setbacks, floors, ceilingHeightFt, outerWallIn } = plan.plot;
+  const roofLabel = ROOF_STYLES.find((r) => r.id === plan.plot.roofStyle)?.label || 'Flat Cool-Roof';
+  const wallLabel = WALL_FINISH_MAP[plan.plot.wallFinish]?.label || 'Chunam / Warm White';
+
+  const [today] = React.useState(() =>
+    new Date().toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    })
+  );
+
+  const vbW = width * PX_PER_FT + PAD * 2 + 28;
+  const vbH = depth * PX_PER_FT + PAD * 2 + 30;
+
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Architect Vision Brief">
+      <div className="brief-modal">
+        <div className="brief-toolbar">
+          <h2>Architect Vision Brief — Print / PDF</h2>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="btn btn-sm" onClick={onExportJson}>
+              <Download size={13} /> Save JSON
+            </button>
+            <button id="print-brief-btn" type="button" className="btn btn-primary btn-sm" onClick={() => window.print()}>
+              <Printer size={13} /> Print / Save PDF
+            </button>
+            <button id="close-brief-btn" type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close modal">
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+
+        <div className="brief-scroll">
+          <div className="brief-doc-header">
+            <div>
+              <div className="brief-kicker">Illam Studio · Client Vision Dossier (Tamil Nadu)</div>
+              <h1>{plan.title}</h1>
+            </div>
+            <div className="brief-meta-right">
+              <div>Date: {today}</div>
+              <div>Road Facing: {roadFacing === 'N' ? 'North' : roadFacing === 'E' ? 'East' : roadFacing === 'S' ? 'South' : 'West'}</div>
+              <div>Style: {roofLabel}</div>
+            </div>
+          </div>
+
+          <div className="brief-summary-strip">
+            <div className="brief-stat">
+              <div className="brief-stat-label">Plot Size (Indian)</div>
+              <div className="brief-stat-value">
+                {formatLength(width, unitSystem)} × {formatLength(depth, unitSystem)}
+              </div>
+              <div className="brief-stat-note">
+                {metrics.plotCents.toFixed(2)} Cents · {metrics.plotGrounds.toFixed(2)} Grounds ({metrics.plotSqm.toFixed(1)} sq.m)
+              </div>
+            </div>
+            <div className="brief-stat">
+              <div className="brief-stat-label">Built-Up &amp; FSI</div>
+              <div className="brief-stat-value">{formatArea(metrics.totalBuiltUp, unitSystem)}</div>
+              <div className="brief-stat-note">
+                FSI {metrics.fsi.toFixed(2)} · Carpet ~{formatArea(metrics.carpetArea, unitSystem)}
+              </div>
+            </div>
+            <div className="brief-stat">
+              <div className="brief-stat-label">Setbacks &amp; Structure</div>
+              <div className="brief-stat-value">
+                {floors === 1 ? 'G' : floors === 2 ? 'G+1' : 'G+2'} · {outerWallIn}&quot; Wall
+              </div>
+              <div className="brief-stat-note">
+                F:{setbacks.front}&apos; R:{setbacks.rear}&apos; L:{setbacks.left}&apos; R:{setbacks.right}&apos; · Ceiling {ceilingHeightFt}&apos;
+              </div>
+            </div>
+            <div className="brief-stat">
+              <div className="brief-stat-label">Est. Budget ({metrics.tier.label})</div>
+              <div className="brief-stat-value">{formatINR(metrics.estimatedCost)}</div>
+              <div className="brief-stat-note">
+                Indicative @ ₹{metrics.tier.ratePerSqft}/sq.ft (excl. land &amp; govt. fees)
+              </div>
+            </div>
+          </div>
+
+          {/* 3D Massing Snapshot */}
+          <div className="brief-section">
+            <h3>3D Exterior &amp; Sunlight Snapshot</h3>
+            {snapshotUrl ? (
+              <img src={snapshotUrl} alt="Captured 3D home vision" className="brief-snapshot-img" />
+            ) : (
+              <div
+                style={{
+                  padding: '22px',
+                  border: '1px dashed var(--border-strong)',
+                  borderRadius: 8,
+                  textAlign: 'center',
+                  color: 'var(--ink-muted)',
+                  background: 'var(--bg-surface-warm)',
+                }}
+              >
+                Tip: Click <strong>&quot;Capture 3D Snapshot&quot;</strong> inside the Live 3D View before printing to include your preferred 3D angle right here.
+              </div>
+            )}
+          </div>
+
+          {/* 2D Floor Plans */}
+          <div className="brief-section">
+            <h3>Conceptual Floor Plans ({floors === 1 ? 'Ground Only' : `Ground + ${floors - 1}`})</h3>
+            <div className="brief-plans-grid">
+              {Array.from({ length: floors }).map((_, idx) => (
+                <div className="brief-plan-card" key={idx}>
+                  <h4>
+                    <span>{getFloorLabel(idx)}</span>
+                    <span className="mono" style={{ color: 'var(--ink-secondary)' }}>
+                      {formatArea(metrics.perFloor[idx] || 0, unitSystem)}
+                    </span>
+                  </h4>
+                  <svg
+                    viewBox={`${-PAD} ${-PAD} ${vbW} ${vbH}`}
+                    style={{ width: '100%', height: 'auto', display: 'block', background: '#f5f1e8', borderRadius: 4 }}
+                  >
+                    <FloorPlanDrawing
+                      plan={plan}
+                      floor={idx}
+                      unitSystem={unitSystem}
+                      overlays={{ setbacks: true, dimensions: true, furniture: true, vastu: false, sunPath: false }}
+                    />
+                  </svg>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Room Schedule */}
+          <div className="brief-section">
+            <h3>Room Schedule &amp; Preferred Materials</h3>
+            <p style={{ fontSize: 11.5, color: 'var(--ink-secondary)', marginTop: 0 }}>
+              Exterior Finish: <strong>{wallLabel}</strong> · Roof Style: <strong>{roofLabel}</strong>
+            </p>
+            <table className="brief-table">
+              <thead>
+                <tr>
+                  <th>Floor</th>
+                  <th>Room</th>
+                  <th>Dimensions</th>
+                  <th>Area</th>
+                  <th>Preferred Flooring</th>
+                  <th>Client Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {plan.rooms
+                  .filter((r) => r.floor < floors)
+                  .sort((a, b) => a.floor - b.floor || a.label.localeCompare(b.label))
+                  .map((r) => {
+                    const fMeta = FLOOR_FINISH_MAP[r.finish] || FLOOR_FINISH_MAP.vitrified_ivory;
+                    return (
+                      <tr key={r.id}>
+                        <td className="mono">{r.floor === 0 ? 'GF' : `${r.floor}F`}</td>
+                        <td>
+                          <strong>{r.label}</strong>
+                          {r.openToSky && <span style={{ fontSize: 10, color: '#2f664f' }}> (Open to sky)</span>}
+                          {r.semiOpen && <span style={{ fontSize: 10, color: '#8f6c2e' }}> (Semi-open)</span>}
+                        </td>
+                        <td className="mono">
+                          {formatLengthShort(r.w, unitSystem)} × {formatLengthShort(r.d, unitSystem)}
+                        </td>
+                        <td className="mono">{formatArea(r.w * r.d, unitSystem)}</td>
+                        <td>
+                          {fMeta.label} <span style={{ color: 'var(--ink-muted)' }}>({fMeta.pricePerSqft})</span>
+                        </td>
+                        <td>{r.notes || '—'}</td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Vastu & Climate Notes */}
+          <div className="brief-section">
+            <h3>Vastu &amp; South India Climate Priorities</h3>
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.7 }}>
+              {checks.map((c, idx) => (
+                <li key={idx}>
+                  <strong>{c.title}:</strong> {c.detail}
+                </li>
+              ))}
+            </ul>
+            <p style={{ fontSize: 10.5, color: 'var(--ink-muted)', marginTop: 14 }}>
+              Note: This conceptual layout expresses the homeowner&apos;s functional vision. Final structural sizing,
+              soil foundation design, and statutory CMDA / DTCP / Panchayat approval drawings must be prepared and
+              stamped by a licensed Tamil Nadu architect and structural engineer.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
