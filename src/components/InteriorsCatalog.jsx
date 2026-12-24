@@ -124,12 +124,13 @@ export default function InteriorsCatalog({
     <div className="guide-page">
       <div className="guide-hero">
         <div>
-          <span className="pane-badge">Phase 3 · Indian Market &amp; Buyer Handbook (2025–2026)</span>
-          <h1 className="guide-title">Interiors, Vendor Guide &amp; Buyer Checklist</h1>
+          <span className="pane-badge">Phase 3 · Building &amp; Interior Market Guide (Dec 2026 TN Rates)</span>
+          <h1 className="guide-title">Materials, Rates &amp; Buyer Checklist</h1>
           <p className="guide-subtitle">
-            {INTERIOR_ITEMS.length} Tamil Nadu showroom materials — plus side-by-side{' '}
-            <strong>Turnkey vs. Carpenter</strong> pricing, <strong>Raw vs. Finished</strong> woodwork
-            rates, <strong>10 hidden quote traps</strong>, payment milestones, warranties, and a{' '}
+            {INTERIOR_ITEMS.length} Tamil Nadu building &amp; interior materials (cement, TMT steel,
+            sand, blocks, solar, plumbing, plywood, tiles &amp; paints) — plus{' '}
+            <strong>Turnkey vs. Carpenter</strong> pricing, <strong>10 hidden quote traps</strong>,
+            payment milestones, warranties, and a{' '}
             <strong>{TOTAL_INTERIOR_BUYER_POINTS}-point Home Buyer&apos;s Checklist</strong>.
           </p>
           <button
@@ -221,18 +222,24 @@ export default function InteriorsCatalog({
           {/* Category Filter Pills + Quick Search */}
           <div className="interiors-toolbar">
             <div className="category-strip">
-          {INTERIOR_CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              id={`interior-cat-${cat.id}`}
-              type="button"
-              className={`pill-btn ${category === cat.id ? 'active' : ''}`}
-              style={{ flex: '0 0 auto', padding: '7px 14px' }}
-              onClick={() => setCategory(cat.id)}
-            >
-              {cat.label}
-            </button>
-          ))}
+          {INTERIOR_CATEGORIES.map((cat) => {
+            const count =
+              cat.id === 'all'
+                ? INTERIOR_ITEMS.length
+                : INTERIOR_ITEMS.filter((it) => it.category === cat.id).length;
+            return (
+              <button
+                key={cat.id}
+                id={`interior-cat-${cat.id}`}
+                type="button"
+                className={`pill-btn ${category === cat.id ? 'active' : ''}`}
+                style={{ flex: '0 0 auto', padding: '6px 12px' }}
+                onClick={() => setCategory(cat.id)}
+              >
+                {cat.label} ({count})
+              </button>
+            );
+          })}
         </div>
 
         <div className="search-box">
@@ -240,7 +247,7 @@ export default function InteriorsCatalog({
           <input
             id="interiors-search-input"
             type="text"
-            placeholder="Search plywood, paint, UPVC, AC..."
+            placeholder="Search cement, TMT steel, AAC, plywood, solar, UPVC..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Search materials"
@@ -323,8 +330,9 @@ export default function InteriorsCatalog({
 
       {filtered.length === 0 && (
         <div className="hint-box" style={{ textAlign: 'center' }}>
-          No materials matched &quot;{query}&quot;. Try searching for <strong>plywood</strong>,{' '}
-          <strong>chimney</strong>, <strong>water softener</strong>, or <strong>Athangudi</strong>.
+          No materials matched &quot;{query}&quot;. Try searching for <strong>cement</strong>,{' '}
+          <strong>TMT steel</strong>, <strong>AAC</strong>, <strong>plywood</strong>,{' '}
+          <strong>solar</strong>, or <strong>Athangudi</strong>.
         </div>
       )}
         </>
