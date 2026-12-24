@@ -541,6 +541,12 @@ export default function LeftPalette({
                   desc: 'Suggested structural column corner points',
                 },
                 {
+                  key: 'mep',
+                  id: 'toggle-mep',
+                  title: 'MEP Points (Electrical & Plumbing)',
+                  desc: '16A sockets, AC drain, RO, geyser, DB & EV charger',
+                },
+                {
                   key: 'vastu',
                   id: 'toggle-vastu',
                   title: 'Vastu 3×3 Grid',

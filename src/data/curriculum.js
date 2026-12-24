@@ -272,3 +272,97 @@ export const FIVE_YEAR_ROADMAP = [
     ],
   },
 ];
+
+export const SOIL_SBC_REFERENCE = [
+  {
+    id: 'red_earth',
+    label: 'Red Earth (Lateritic)',
+    sbc: '200–250 kN/m²',
+    footing: 'Isolated RCC Footing',
+    note: 'Common across Coimbatore, Madurai & interior TN; best balance of cost and stability.',
+  },
+  {
+    id: 'clay',
+    label: 'Clay / Alluvial',
+    sbc: '120–160 kN/m²',
+    footing: 'Wider Isolated / Strap / Raft',
+    note: 'Higher settlement risk near river basins (Cauvery delta, Trichy); keep plinth beam robust.',
+  },
+  {
+    id: 'coastal_sand',
+    label: 'Coastal Sand (Chennai/ECR)',
+    sbc: '100–150 kN/m²',
+    footing: 'Raft / Mat or Short Piles',
+    note: 'High water table & salt mist — use CRS TMT steel and minimum 50mm footing concrete cover.',
+  },
+  {
+    id: 'black_cotton',
+    label: 'Black Cotton (Expansive)',
+    sbc: '80–120 kN/m²',
+    footing: 'Under-reamed Pile / Rigid Raft',
+    note: 'Swells in monsoon & shrinks in summer; never use shallow isolated footings without soil test.',
+  },
+  {
+    id: 'rocky',
+    label: 'Rocky / Hard Strata',
+    sbc: '350–500 kN/m²',
+    footing: 'Stepped / Shallow Isolated',
+    note: 'Strong bearing capacity; factor rock excavation / chiselling cost into foundation budget.',
+  },
+];
+
+export const SOIL_SBC_MAP = Object.fromEntries(SOIL_SBC_REFERENCE.map((s) => [s.id, s]));
+
+export const TN_ARCHITECT_FEES = [
+  {
+    id: 'plan_2d',
+    service: '2D Vastu + Working Drawings',
+    rateLabel: '₹15–₹30 / sq.ft',
+    kind: 'per_sqft',
+    min: 15,
+    max: 30,
+    timeline: '7–14 days',
+    note: 'Includes furniture layout, wall dimensions, doors/windows & setback sheet',
+  },
+  {
+    id: 'rcc_struct',
+    service: 'RCC Structural Design (IS:456)',
+    rateLabel: '₹12–₹22 / sq.ft',
+    kind: 'per_sqft',
+    min: 12,
+    max: 22,
+    timeline: '7–12 days',
+    note: 'Column/beam/footing schedule (defaults to 225 kN/m² SBC if untested)',
+  },
+  {
+    id: 'elev_3d',
+    service: '3D Exterior Elevation Renders',
+    rateLabel: '₹10,000–₹22,000 flat',
+    kind: 'flat',
+    min: 10000,
+    max: 22000,
+    timeline: '5–8 days',
+    note: '2–3 day/night front & corner perspective views with material callouts',
+  },
+  {
+    id: 'full_consult',
+    service: 'Full Architect Consultancy + Site Visits',
+    rateLabel: '₹65–₹140 / sq.ft (5–8%)',
+    kind: 'per_sqft',
+    min: 65,
+    max: 140,
+    timeline: 'End-to-end',
+    note: 'Concept → approval → MEP → BOQ → periodic site stage inspections',
+  },
+  {
+    id: 'soil_spt',
+    service: 'Geotechnical SPT Soil Test (Borehole)',
+    rateLabel: '₹15,000–₹35,000 flat',
+    kind: 'flat',
+    min: 15000,
+    max: 35000,
+    timeline: '3–5 days',
+    note: 'Prevents over-spending on footings or risking structural cracks later',
+  },
+];
+

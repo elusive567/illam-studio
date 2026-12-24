@@ -4,6 +4,8 @@
  * rooms, setbacks, plot boundaries, and labels directly in AutoCAD / DraftSight / LibreCAD.
  */
 
+import { computeRoomMepPoints } from './mepLayout';
+
 function dxfPair(code, val) {
   return `${code}\n${val}\n`;
 }
@@ -72,13 +74,14 @@ export function generatePlanDxf(plan) {
 
   // Layer table
   out += dxfPair(0, 'SECTION') + dxfPair(2, 'TABLES');
-  out += dxfPair(0, 'TABLE') + dxfPair(2, 'LAYER') + dxfPair(70, 6);
+  out += dxfPair(0, 'TABLE') + dxfPair(2, 'LAYER') + dxfPair(70, 7);
   out += dxfLayerDef('PLOT_BOUNDARY', 7);
   out += dxfLayerDef('SETBACKS', 1);
   out += dxfLayerDef('ROOMS_GF', 3);
   out += dxfLayerDef('ROOMS_1F', 4);
   out += dxfLayerDef('ROOMS_2F', 5);
   out += dxfLayerDef('LABELS', 2);
+  out += dxfLayerDef('MEP_POINTS', 6);
   out += dxfPair(0, 'ENDTAB') + dxfPair(0, 'ENDSEC');
 
   // Entities (flip Y so SVG top-down matches CAD bottom-up cleanly)
@@ -123,6 +126,16 @@ export function generatePlanDxf(plan) {
         txtH * 0.78,
         `${rw}' x ${rd}'`
       );
+
+      // Export recommended Electrical / Plumbing / AC / EV points
+      for (const mp of computeRoomMepPoints(r)) {
+        const mx = ox + mp.x;
+        const my = depth - mp.y;
+        const s = 0.35;
+        out += dxfLine('MEP_POINTS', mx - s, my, mx + s, my);
+        out += dxfLine('MEP_POINTS', mx, my - s, mx, my + s);
+        out += dxfText('MEP_POINTS', mx, my + 0.55, 0.45, mp.code);
+      }
     }
   }
 

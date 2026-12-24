@@ -83,6 +83,7 @@ export default function App() {
   const [overlays, setOverlays] = useState({
     gfGhost: true,
     columns: false,
+    mep: false,
     vastu: false,
     sunPath: false,
     setbacks: true,
@@ -765,7 +766,12 @@ export default function App() {
 
       {section === 'guide' && (
         <main className="page-scroll">
-          <BuildGuide checkedItems={checkedItems} onToggleCheck={handleToggleChecklist} />
+          <BuildGuide
+            checkedItems={checkedItems}
+            onToggleCheck={handleToggleChecklist}
+            plan={plan}
+            costTier={costTier}
+          />
         </main>
       )}
 

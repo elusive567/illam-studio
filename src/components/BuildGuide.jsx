@@ -1,15 +1,27 @@
 import React, { useState } from 'react';
 import { CheckSquare, Square, Layers, Calendar, ShieldCheck } from 'lucide-react';
-import { HOUSE_LAYERS, MASONRY_COMPARISON, FIVE_YEAR_ROADMAP } from '../data/curriculum';
+import {
+  HOUSE_LAYERS,
+  MASONRY_COMPARISON,
+  FIVE_YEAR_ROADMAP,
+  SOIL_SBC_REFERENCE,
+  TN_ARCHITECT_FEES,
+} from '../data/curriculum';
+import { calculatePlanMetrics, formatINR } from '../utils/units';
 
-export default function BuildGuide({ checkedItems, onToggleCheck }) {
+export default function BuildGuide({ checkedItems, onToggleCheck, plan, costTier = 'standard' }) {
   const [selectedLayerId, setSelectedLayerId] = useState('rcc_frame');
   const layer = HOUSE_LAYERS.find((l) => l.id === selectedLayerId) || HOUSE_LAYERS[0];
+  const metrics = plan ? calculatePlanMetrics(plan, costTier) : null;
+  const activeSoilId = plan?.plot?.siteBrief?.soilType || 'red_earth';
+  const builtUp = metrics?.totalBuiltUp || 1200;
 
   const totalChecks =
     HOUSE_LAYERS.reduce((sum, l) => sum + l.checklist.length, 0) +
     FIVE_YEAR_ROADMAP.reduce((sum, y) => sum + y.milestones.length, 0);
-  const doneChecks = Object.values(checkedItems).filter(Boolean).length;
+  const doneChecks = Object.entries(checkedItems).filter(
+    ([k, v]) => Boolean(v) && !k.startsWith('int_')
+  ).length;
 
   return (
     <div className="guide-page">
@@ -234,6 +246,95 @@ export default function BuildGuide({ checkedItems, onToggleCheck }) {
               ))}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Tamil Nadu Soil SBC (kN/m²) & Architect Fee Benchmarks */}
+      <div className="guide-section-card" id="sbc-fee-card">
+        <div className="anatomy-layout">
+          <div>
+            <h2 className="section-title" style={{ marginBottom: 6 }}>
+              <ShieldCheck size={15} style={{ verticalAlign: -2, marginRight: 6 }} />
+              Tamil Nadu Soil SBC (kN/m²) &amp; Footing Guide
+            </h2>
+            <p style={{ margin: '0 0 10px', fontSize: 11.5, color: 'var(--ink-secondary)' }}>
+              IS:456 structural designs default to <strong>225 kN/m²</strong> if untested — always run a
+              borehole SPT soil test before excavation. Your active plot soil is highlighted below.
+            </p>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="brief-table">
+                <thead>
+                  <tr>
+                    <th>Soil Type</th>
+                    <th>Typical SBC</th>
+                    <th>Footing Type</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SOIL_SBC_REFERENCE.map((row) => {
+                    const isActive = row.id === activeSoilId;
+                    return (
+                      <tr key={row.id} className={isActive ? 'maint-year-active' : ''}>
+                        <td>
+                          <strong>{row.label}</strong>
+                          {isActive && (
+                            <span style={{ marginLeft: 6, fontSize: 9.5, color: 'var(--accent-palm)', fontWeight: 700 }}>
+                              ACTIVE
+                            </span>
+                          )}
+                          <div style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>{row.note}</div>
+                        </td>
+                        <td className="mono" style={{ whiteSpace: 'nowrap' }}>{row.sbc}</td>
+                        <td style={{ fontSize: 11.5 }}>{row.footing}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h2 className="section-title" style={{ marginBottom: 6 }}>
+              TN Architect &amp; Engineering Fee Benchmarks
+            </h2>
+            <p style={{ margin: '0 0 10px', fontSize: 11.5, color: 'var(--ink-secondary)' }}>
+              Indicative fee ranges scaled to your current built-up area of{' '}
+              <strong className="mono">{Math.round(builtUp).toLocaleString('en-IN')} sq.ft</strong> so you
+              can benchmark quotes fairly.
+            </p>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="brief-table">
+                <thead>
+                  <tr>
+                    <th>Service</th>
+                    <th>Unit Rate</th>
+                    <th>Est. for Plan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {TN_ARCHITECT_FEES.map((fee) => {
+                    const low = fee.kind === 'per_sqft' ? fee.min * builtUp : fee.min;
+                    const high = fee.kind === 'per_sqft' ? fee.max * builtUp : fee.max;
+                    return (
+                      <tr key={fee.id}>
+                        <td>
+                          <strong>{fee.service}</strong>
+                          <div style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
+                            {fee.timeline} · {fee.note}
+                          </div>
+                        </td>
+                        <td className="mono" style={{ fontSize: 11, whiteSpace: 'nowrap' }}>{fee.rateLabel}</td>
+                        <td className="mono" style={{ fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                          {formatINR(low)} – {formatINR(high)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
 

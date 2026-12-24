@@ -1,6 +1,7 @@
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { ZoomIn, ZoomOut, Maximize2, Compass } from 'lucide-react';
 import { ROOM_TYPE_MAP, FURNITURE_MAP } from '../data/catalog';
+import { computeRoomMepPoints, MEP_COLOR_MAP, MEP_LEGEND } from '../utils/mepLayout';
 import {
   formatLength,
   formatLengthShort,
@@ -744,6 +745,48 @@ export function FloorPlanDrawing({
         </g>
       )}
 
+      {/* Electrical & Plumbing (MEP) Recommended Point Overlay */}
+      {overlays.mep && (
+        <g pointerEvents="none" className="mep-overlay-layer">
+          {rooms.map((rm) =>
+            computeRoomMepPoints(rm).map((mp) => {
+              const color = MEP_COLOR_MAP[mp.kind] || '#2f664f';
+              const px = mp.x * PX_PER_FT;
+              const py = mp.y * PX_PER_FT;
+              const pillW = Math.max(20, mp.code.length * 5.2 + 8);
+              return (
+                <g key={mp.id}>
+                  <title>{mp.label}</title>
+                  <circle cx={px} cy={py} r={4.5} fill={color} stroke="#fff" strokeWidth={1.1} />
+                  <rect
+                    x={px - pillW / 2}
+                    y={py + 5.5}
+                    width={pillW}
+                    height={11}
+                    rx={3}
+                    fill="#fff"
+                    stroke={color}
+                    strokeWidth={0.9}
+                    opacity={0.94}
+                  />
+                  <text
+                    x={px}
+                    y={py + 13.5}
+                    textAnchor="middle"
+                    fontSize="6.4"
+                    fontWeight="700"
+                    fill={color}
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {mp.code}
+                  </text>
+                </g>
+              );
+            })
+          )}
+        </g>
+      )}
+
       {/* Compass Rose */}
       {renderCompassBadge(plotW + 40, 24, roadFacing)}
     </g>
@@ -979,6 +1022,38 @@ export default function FloorPlan2D({
             onStartDragFurniture={handleStartDragFurniture}
           />
         </svg>
+
+        {overlays.mep && (
+          <div
+            className="canvas-chip"
+            id="mep-legend-pill"
+            style={{
+              position: 'absolute',
+              left: 10,
+              bottom: 44,
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '6px 10px',
+              fontSize: 10,
+              zIndex: 8,
+            }}
+          >
+            {MEP_LEGEND.map((it) => (
+              <span key={it.kind} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <span
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    background: it.color,
+                    display: 'inline-block',
+                  }}
+                />
+                {it.label}
+              </span>
+            ))}
+          </div>
+        )}
 
         <div className="canvas-2d-footer">
           <div className="canvas-chip">

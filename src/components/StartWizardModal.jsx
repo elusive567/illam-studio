@@ -12,9 +12,12 @@ import {
 } from '../utils/units';
 
 const PLOT_PRESETS = [
-  { id: '30x40', w: 30, d: 40, label: "30' × 40'", note: '2.75 Cents · 0.5 Ground' },
-  { id: '35x50', w: 35, d: 50, label: "35' × 50'", note: '4.02 Cents · 0.73 Ground' },
-  { id: '40x60', w: 40, d: 60, label: "40' × 60'", note: '5.51 Cents · 1.0 Ground' },
+  { id: '20x40', w: 20, d: 40, facing: 'N', tpl: 'tn_20x40_compact', label: "20' × 40'", note: '1.84 Cents · North' },
+  { id: '25x50', w: 25, d: 50, facing: 'S', tpl: 'tn_25x50_south', label: "25' × 50'", note: '2.87 Cents · South' },
+  { id: '30x40', w: 30, d: 40, facing: 'E', tpl: 'tn_30x40_duplex', label: "30' × 40'", note: '2.75 Cents · East' },
+  { id: '30x50', w: 30, d: 50, facing: 'W', tpl: 'tn_30x50_west', label: "30' × 50'", note: '3.44 Cents · West' },
+  { id: '35x50', w: 35, d: 50, facing: 'E', tpl: 'tn_35x50_chettinad', label: "35' × 50'", note: '4.02 Cents · Courtyard' },
+  { id: '40x60', w: 40, d: 60, facing: 'N', tpl: 'tn_40x60_mutram', label: "40' × 60'", note: '5.51 Cents · 1.0 Ground' },
 ];
 
 export default function StartWizardModal({ onClose, onLaunch }) {
@@ -27,6 +30,7 @@ export default function StartWizardModal({ onClose, onLaunch }) {
   const [floors, setFloors] = useState(2);
   const [costTier, setCostTier] = useState('standard');
   const [templateId, setTemplateId] = useState('tn_30x40_duplex');
+  const [facingFilter, setFacingFilter] = useState('all');
 
   const plotArea = width * depth;
   const previewPlan = getTemplatePlan(templateId);
@@ -40,6 +44,10 @@ export default function StartWizardModal({ onClose, onLaunch }) {
   }
   const metrics = calculatePlanMetrics(previewPlan, costTier);
   const cityMeta = TN_CITIES[city] || TN_CITIES.chennai;
+
+  const filteredTemplates = TEMPLATES.filter(
+    (tpl) => facingFilter === 'all' || tpl.id === 'blank_30x40' || tpl.plan.plot.roadFacing === facingFilter
+  );
 
   const handleFinish = () => {
     const built = getTemplatePlan(templateId);
@@ -101,18 +109,18 @@ export default function StartWizardModal({ onClose, onLaunch }) {
 
               <div className="field">
                 <label>Common Plot Sizes (Indian Units)</label>
-                <div className="wizard-card-row">
+                <div className="wizard-card-row" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
                   {PLOT_PRESETS.map((p) => (
                     <button
                       key={p.id}
+                      id={`wiz-preset-${p.id}`}
                       type="button"
                       className={`wizard-choice ${width === p.w && depth === p.d ? 'active' : ''}`}
                       onClick={() => {
                         setWidth(p.w);
                         setDepth(p.d);
-                        if (p.id === '30x40') setTemplateId('tn_30x40_duplex');
-                        if (p.id === '35x50') setTemplateId('tn_35x50_chettinad');
-                        if (p.id === '40x60') setTemplateId('tn_40x60_mutram');
+                        setRoadFacing(p.facing);
+                        setTemplateId(p.tpl);
                       }}
                     >
                       <strong>{p.label}</strong>
@@ -197,15 +205,37 @@ export default function StartWizardModal({ onClose, onLaunch }) {
           {step === 3 && (
             <div className="wizard-panel">
               <h3>Choose your starting architectural style</h3>
+              <div className="floor-pills" style={{ marginBottom: 8 }} role="group" aria-label="Filter starter plans by facing">
+                {[
+                  { id: 'all', label: 'All Facings' },
+                  { id: 'N', label: 'North' },
+                  { id: 'E', label: 'East' },
+                  { id: 'S', label: 'South' },
+                  { id: 'W', label: 'West' },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    id={`wiz-filter-${f.id}`}
+                    type="button"
+                    className={`pill-btn ${facingFilter === f.id ? 'active' : ''}`}
+                    onClick={() => setFacingFilter(f.id)}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
               <div className="wizard-style-grid">
-                {TEMPLATES.map((tpl) => (
+                {filteredTemplates.map((tpl) => (
                   <button
                     key={tpl.id}
                     id={`wiz-style-${tpl.id}`}
                     type="button"
                     className={`wizard-choice ${templateId === tpl.id ? 'active' : ''}`}
                     style={{ textAlign: 'left', padding: 12 }}
-                    onClick={() => setTemplateId(tpl.id)}
+                    onClick={() => {
+                      setTemplateId(tpl.id);
+                      if (tpl.id !== 'blank_30x40') setRoadFacing(tpl.plan.plot.roadFacing);
+                    }}
                   >
                     <strong>{tpl.name}</strong>
                     <span>{tpl.subtitle}</span>

@@ -9,6 +9,7 @@ import {
   calculateMaterialBoq,
   calculateWholeHomeInteriors,
 } from '../data/boq';
+import { SOIL_SBC_MAP } from '../data/curriculum';
 import {
   SOIL_TYPES,
   PLOT_SHAPES,
@@ -47,6 +48,7 @@ export default function ArchitectBriefModal({
   const roofLabel = ROOF_STYLES.find((r) => r.id === plan.plot.roofStyle)?.label || 'Flat Cool-Roof';
   const wallLabel = WALL_FINISH_MAP[plan.plot.wallFinish]?.label || 'Chunam / Warm White';
   const soilLabel = SOIL_TYPES.find((s) => s.id === siteBrief.soilType)?.label || 'Red Earth';
+  const soilSbc = SOIL_SBC_MAP[siteBrief.soilType] || SOIL_SBC_MAP.red_earth;
   const shapeLabel = PLOT_SHAPES.find((s) => s.id === siteBrief.plotShape)?.label || 'Rectangular (90°)';
   const neighborLabel = (id) => NEIGHBOR_OPTIONS.find((n) => n.id === id)?.label || 'Open';
   const pinnedSpecs = (plan.specShortlist || []).map((id) => INTERIOR_ITEM_MAP[id]).filter(Boolean);
@@ -148,6 +150,15 @@ export default function ArchitectBriefModal({
                   <td>{soilLabel}</td>
                   <th style={{ width: '22%' }}>Plot Shape (FMB)</th>
                   <td>{shapeLabel}</td>
+                </tr>
+                <tr>
+                  <th>Soil SBC &amp; IS:456</th>
+                  <td colSpan={3}>
+                    <strong>{soilSbc.sbc}</strong> · Suggested Footing: <strong>{soilSbc.footing}</strong>{' '}
+                    <span style={{ color: 'var(--ink-muted)' }}>
+                      (Verify via SPT borehole test; IS:456 default 225 kN/m² if untested)
+                    </span>
+                  </td>
                 </tr>
                 <tr>
                   <th>Approach Road &amp; Plinth</th>
