@@ -286,7 +286,7 @@ export const SOIL_SBC_REFERENCE = [
     label: 'Clay / Alluvial',
     sbc: '120–160 kN/m²',
     footing: 'Wider Isolated / Strap / Raft',
-    note: 'Higher settlement risk near river basins (Cauvery delta, Trichy); keep plinth beam robust.',
+    note: 'Higher settlement risk near river basins (Cauvery delta, Erode, Trichy); keep plinth beam robust.',
   },
   {
     id: 'coastal_sand',

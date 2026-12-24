@@ -8,6 +8,7 @@ import {
   WALL_FINISHES,
 } from '../data/catalog';
 import {
+  TN_CITY_LIST,
   SOIL_TYPES,
   PLOT_SHAPES,
   NEIGHBOR_OPTIONS,
@@ -91,8 +92,23 @@ export default function LeftPalette({
           <>
             <div className="panel-section">
               <div className="section-label">
-                <span>Plot Dimensions (ft)</span>
+                <span>Plot &amp; City (ft)</span>
                 <span className="mono">{Math.round(plotArea).toLocaleString('en-IN')} sq.ft</span>
+              </div>
+              <div className="field" style={{ marginBottom: 8 }}>
+                <label htmlFor="plot-city-select">TN City / Region (live rates)</label>
+                <select
+                  id="plot-city-select"
+                  className="select"
+                  value={plan.plot.city || 'chennai'}
+                  onChange={(e) => onUpdatePlot({ city: e.target.value })}
+                >
+                  {TN_CITY_LIST.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="field-grid">
                 <div className="field">

@@ -24,6 +24,13 @@ export const TN_CITIES = {
     multiplier: 1.0,
     note: 'Baseline TN metro rate',
   },
+  erode: {
+    id: 'erode',
+    label: 'Erode (Kongu / Cauvery Belt)',
+    shortLabel: 'Erode',
+    multiplier: 0.95,
+    note: 'TN PWD +5% Corp tier; Kongu quarry & Cauvery brick belt (-5% vs Cbe)',
+  },
   madurai: {
     id: 'madurai',
     label: 'Madurai / Southern TN',

@@ -301,7 +301,13 @@ export default function StartWizardModal({ onClose, onLaunch }) {
                     id="wiz-city-select"
                     className="select"
                     value={city}
-                    onChange={(e) => setCity(e.target.value)}
+                    onChange={(e) => {
+                      const nextCity = e.target.value;
+                      setCity(nextCity);
+                      if (nextCity === 'chennai') setApprovalBody('cmda');
+                      else if (nextCity === 'town') setApprovalBody('panchayat');
+                      else setApprovalBody('dtcp');
+                    }}
                   >
                     {TN_CITY_LIST.map((c) => (
                       <option key={c.id} value={c.id}>
