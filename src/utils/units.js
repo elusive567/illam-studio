@@ -1,13 +1,53 @@
 /**
- * Indian-first architectural units, conversions, TNCDBR 2019 guidance,
- * accurate Carpet vs. Built-Up (Plinth) math, All-In turnkey budget,
- * and Tamil Nadu Vastu / climate / structural alignment checks.
+ * Indian-first architectural units, conversions, TN city pricing multipliers,
+ * TNCDBR 2019 guidance, accurate Carpet vs. Built-Up (Plinth) math,
+ * All-In turnkey budget, and Tamil Nadu Vastu / climate / alignment checks.
  */
 
 export const SQFT_PER_CENT = 435.6;
 export const SQFT_PER_GROUND = 2400;
 export const SQFT_PER_SQM = 10.7639;
 export const M_PER_FT = 0.3048;
+
+export const TN_CITIES = {
+  chennai: {
+    id: 'chennai',
+    label: 'Chennai / ECR (Coastal)',
+    shortLabel: 'Chennai',
+    multiplier: 1.08,
+    note: 'Coastal CRS steel & metro labour (+8%)',
+  },
+  coimbatore: {
+    id: 'coimbatore',
+    label: 'Coimbatore / Tiruppur',
+    shortLabel: 'Coimbatore',
+    multiplier: 1.0,
+    note: 'Baseline TN metro rate',
+  },
+  madurai: {
+    id: 'madurai',
+    label: 'Madurai / Southern TN',
+    shortLabel: 'Madurai',
+    multiplier: 0.94,
+    note: 'Moderate inland labour (-6%)',
+  },
+  trichy: {
+    id: 'trichy',
+    label: 'Trichy / Salem / Vellore',
+    shortLabel: 'Trichy/Salem',
+    multiplier: 0.93,
+    note: 'Central TN rate (-7%)',
+  },
+  town: {
+    id: 'town',
+    label: 'Tier-2 / Panchayat Town',
+    shortLabel: 'Tier-2 Town',
+    multiplier: 0.88,
+    note: 'Lower labour, check material haulage (-12%)',
+  },
+};
+
+export const TN_CITY_LIST = Object.values(TN_CITIES);
 
 export const DEFAULT_SITE_BRIEF = {
   soilType: 'red_earth',
@@ -69,8 +109,8 @@ export const COST_TIERS = {
   },
 };
 
-export const SITE_AND_APPROVALS_RATIO = 0.15; // Compound wall, gate, sump, septic/STP, borewell, EB, approvals, architect fees
-export const WALL_THICKNESS_FACTOR = 1.14; // Adds ~14% for 9" outer + 4.5" inner walls to convert room carpet -> plinth/built-up
+export const SITE_AND_APPROVALS_RATIO = 0.15;
+export const WALL_THICKNESS_FACTOR = 1.14;
 
 export function normalizePlan(rawPlan) {
   const base = rawPlan && typeof rawPlan === 'object' ? rawPlan : {};
@@ -81,6 +121,8 @@ export function normalizePlan(rawPlan) {
   return {
     title: base.title || 'My Tamil Nadu Dream Home',
     plot: {
+      city: TN_CITIES[p.city] ? p.city : 'chennai',
+      masonryType: ['aac', 'red_brick', 'concrete_block'].includes(p.masonryType) ? p.masonryType : 'aac',
       width: Number(p.width) || 30,
       depth: Number(p.depth) || 40,
       roadFacing: ['N', 'E', 'S', 'W'].includes(p.roadFacing) ? p.roadFacing : 'E',
@@ -231,13 +273,10 @@ export function getVastuZone(nx, ny, roadFacing = 'E') {
   return { code: 'W', name: 'West', sanskrit: 'Varuna' };
 }
 
-/**
- * Compute Carpet Area (interior room sum), Built-Up/Plinth Area (+14% walls + 60% semi-open),
- * FSI, coverage, TNCDBR road-width guidance, and All-In Turnkey TN INR budget.
- */
 export function calculatePlanMetrics(plan, tierId = 'standard') {
   const plotArea = Math.max(1, (plan.plot.width || 0) * (plan.plot.depth || 0));
   const roadWidthFt = Number(plan.plot.roadWidthFt) || 30;
+  const cityMeta = TN_CITIES[plan.plot.city] || TN_CITIES.chennai;
   const perFloor = {};
   const perFloorCarpet = {};
   let totalCarpet = 0;
@@ -286,12 +325,17 @@ export function calculatePlanMetrics(plan, tierId = 'standard') {
   const openAreaGround = Math.max(0, plotArea - groundCovered);
   const openPct = Math.max(0, Math.min(100, (openAreaGround / plotArea) * 100));
 
-  // Typical TNCDBR 2019 residential guidance by road width
-  const permittedFsiNote = roadWidthFt >= 30 ? 'Up to 2.0' : roadWidthFt >= 20 ? 'Typically 1.5–2.0' : 'Limited (<1.5 / verify local body)';
+  const permittedFsiNote =
+    roadWidthFt >= 30
+      ? 'Up to 2.0'
+      : roadWidthFt >= 20
+      ? 'Typically 1.5–2.0'
+      : 'Limited (<1.5 / verify local body)';
   const recommendedMaxFsi = roadWidthFt >= 30 ? 2.0 : roadWidthFt >= 20 ? 1.75 : 1.5;
 
   const tier = COST_TIERS[tierId] || COST_TIERS.standard;
-  const estimatedCost = effectiveBuiltUp * tier.ratePerSqft;
+  const effectiveRatePerSqft = Math.round(tier.ratePerSqft * cityMeta.multiplier);
+  const estimatedCost = effectiveBuiltUp * effectiveRatePerSqft;
   const civilCost = estimatedCost * tier.civilRatio;
   const interiorCost = estimatedCost * (1 - tier.civilRatio);
   const siteAndApprovalsCost = estimatedCost * SITE_AND_APPROVALS_RATIO;
@@ -305,6 +349,7 @@ export function calculatePlanMetrics(plan, tierId = 'standard') {
     plotCents: sqftToCents(plotArea),
     plotGrounds: sqftToGrounds(plotArea),
     plotSqm: sqftToSqm(plotArea),
+    cityMeta,
     perFloor,
     perFloorCarpet,
     totalBuiltUp: effectiveBuiltUp,
@@ -319,6 +364,7 @@ export function calculatePlanMetrics(plan, tierId = 'standard') {
     coveragePct,
     openPct,
     tier,
+    effectiveRatePerSqft,
     estimatedCost,
     civilCost,
     interiorCost,
@@ -341,22 +387,17 @@ function rectsOverlapRatio(a, b) {
   return area / minArea;
 }
 
-/**
- * Evaluate practical Vastu, Tamil Nadu tropical climate, TNCDBR road-width,
- * staircase ergonomics, and multi-floor vertical alignment checks.
- */
 export function evaluateDesignChecks(plan) {
   const checks = [];
   const { width, depth, roadFacing, setbacks, floors, ceilingHeightFt, slabThicknessIn } = plan.plot;
   const roadWidthFt = Number(plan.plot.roadWidthFt) || 30;
   const activeRooms = plan.rooms.filter((r) => r.floor < floors);
 
-  // 1. TNCDBR Road Width vs Floors
   if (roadWidthFt < 20 && floors >= 3) {
     checks.push({
       status: 'tip',
       title: `Narrow Road (${roadWidthFt}') for G+2`,
-      detail: 'TNCDBR 2019 restricts height/FSI on roads under 20\'. Verify setback/FSI with a licensed TN architect.',
+      detail: "TNCDBR 2019 restricts height/FSI on roads under 20'. Verify setback/FSI with a licensed TN architect.",
     });
   } else {
     checks.push({
@@ -369,7 +410,6 @@ export function evaluateDesignChecks(plan) {
     });
   }
 
-  // 2. Setback encroachment check
   let encroachmentCount = 0;
   for (const r of activeRooms) {
     if (r.type === 'porch' || r.type === 'sump_rwh' || r.type === 'thinnai') continue;
@@ -396,7 +436,6 @@ export function evaluateDesignChecks(plan) {
     });
   }
 
-  // 3. Staircase sizing & step count check
   const f2fFt = (ceilingHeightFt || 10) + (slabThicknessIn || 5) / 12;
   const risers = Math.ceil((f2fFt * 12) / 6.5);
   const stairs = activeRooms.filter((r) => r.type === 'staircase');
@@ -424,7 +463,6 @@ export function evaluateDesignChecks(plan) {
       }
     }
 
-    // 4. Vertical alignment check (1F over GF)
     const gfStair = activeRooms.find((r) => r.floor === 0 && r.type === 'staircase');
     const ffStair = activeRooms.find((r) => r.floor === 1 && r.type === 'staircase');
     if (gfStair && ffStair) {
@@ -443,7 +481,9 @@ export function evaluateDesignChecks(plan) {
       }
     }
 
-    const gfBaths = activeRooms.filter((r) => r.floor === 0 && (r.type === 'bath' || r.type === 'kitchen_wet' || r.type === 'utility'));
+    const gfBaths = activeRooms.filter(
+      (r) => r.floor === 0 && (r.type === 'bath' || r.type === 'kitchen_wet' || r.type === 'utility')
+    );
     const ffBaths = activeRooms.filter((r) => r.floor === 1 && r.type === 'bath');
     if (ffBaths.length > 0 && gfBaths.length > 0) {
       const anyAligned = ffBaths.some((fb) => gfBaths.some((gb) => rectsOverlapRatio(fb, gb) >= 0.5));
@@ -463,7 +503,6 @@ export function evaluateDesignChecks(plan) {
     }
   }
 
-  // 5. Pooja room NE check
   const pooja = activeRooms.find((r) => r.type === 'pooja');
   if (pooja) {
     const z = getVastuZone((pooja.x + pooja.w / 2) / width, (pooja.y + pooja.d / 2) / depth, roadFacing);
@@ -482,10 +521,13 @@ export function evaluateDesignChecks(plan) {
     }
   }
 
-  // 6. Kitchen SE / NW check
   const kitchen = activeRooms.find((r) => r.type === 'kitchen_wet' || r.type === 'kitchen_dry');
   if (kitchen) {
-    const z = getVastuZone((kitchen.x + kitchen.w / 2) / width, (kitchen.y + kitchen.d / 2) / depth, roadFacing);
+    const z = getVastuZone(
+      (kitchen.x + kitchen.w / 2) / width,
+      (kitchen.y + kitchen.d / 2) / depth,
+      roadFacing
+    );
     if (['SE', 'NW'].includes(z.code)) {
       checks.push({
         status: 'pass',
@@ -501,10 +543,13 @@ export function evaluateDesignChecks(plan) {
     }
   }
 
-  // 7. Master Bedroom SW check
   const master = activeRooms.find((r) => r.type === 'master_bed');
   if (master) {
-    const z = getVastuZone((master.x + master.w / 2) / width, (master.y + master.d / 2) / depth, roadFacing);
+    const z = getVastuZone(
+      (master.x + master.w / 2) / width,
+      (master.y + master.d / 2) / depth,
+      roadFacing
+    );
     if (z.code === 'SW' || z.code === 'S' || z.code === 'W') {
       checks.push({
         status: 'pass',
@@ -520,7 +565,6 @@ export function evaluateDesignChecks(plan) {
     }
   }
 
-  // 8. Passive cooling & Mutram check
   const mutram = activeRooms.find((r) => r.type === 'mutram' || r.openToSky);
   if (mutram) {
     checks.push({
@@ -536,7 +580,6 @@ export function evaluateDesignChecks(plan) {
     });
   }
 
-  // 9. RWH / Sump check
   const sump = activeRooms.find((r) => r.type === 'sump_rwh');
   if (sump) {
     checks.push({

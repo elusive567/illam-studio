@@ -1445,24 +1445,36 @@ button {
    Responsive Breakpoints
    ========================================================= */
 @media (max-width: 1360px) {
+  .brand-mark {
+    padding-right: 9px;
+    gap: 7px;
+  }
   .project-title-input {
     width: 150px;
   }
   .template-select {
-    max-width: 150px;
+    max-width: 155px;
   }
   .seg-btn {
     padding: 5px 7px;
     font-size: 11px;
+    white-space: nowrap;
   }
   .topbar {
-    gap: 6px;
+    gap: 8px;
     padding: 0 10px;
   }
   .topbar-left,
   .topbar-center,
   .topbar-right {
     gap: 5px;
+  }
+  .topbar-center,
+  .topbar-right {
+    flex-shrink: 0;
+  }
+  .topbar-right .btn {
+    white-space: nowrap;
   }
 }
 
@@ -1494,6 +1506,267 @@ button {
   }
   .brief-summary-strip {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* =========================================================
+   All 5 Upgrades — Room Quote, BOQ, EMI, Wizard & Compare
+   ========================================================= */
+.room-quote-box {
+  border: 1px solid #d9cbb2;
+  background: linear-gradient(180deg, #fcfaf5 0%, #f6efe2 100%);
+  border-radius: var(--radius-md);
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.room-quote-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.room-quote-head strong {
+  font-size: 14.5px;
+  color: var(--accent-terracotta-dark);
+}
+
+.room-quote-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.quote-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.quote-lbl {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  min-width: 44px;
+}
+
+.quote-pills {
+  display: flex;
+  gap: 3px;
+  flex: 1;
+}
+
+.q-pill {
+  flex: 1;
+  padding: 3px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.q-pill.active {
+  background: var(--accent-palm);
+  border-color: var(--accent-palm);
+  color: #fff;
+}
+
+.room-quote-lines {
+  border-top: 1px solid #e4d7bf;
+  padding-top: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.quote-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+}
+
+/* BOQ & Brand Matrix */
+.boq-controls-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.emi-hero {
+  background: var(--accent-palm-soft);
+  border: 1px solid #c2ddd0;
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.emi-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.emi-sliders input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent-palm);
+  cursor: pointer;
+}
+
+.brand-col-active {
+  background: #eff6f2 !important;
+  border-left: 2px solid var(--accent-palm);
+  border-right: 2px solid var(--accent-palm);
+}
+
+/* Start Wizard Modal */
+.wizard-steps-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 12px 18px;
+  background: var(--bg-surface-warm);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.wizard-step-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.wizard-step-pill span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg-subtle);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+.wizard-step-pill.active {
+  color: var(--accent-terracotta);
+}
+
+.wizard-step-pill.active span {
+  background: var(--accent-terracotta);
+  color: #fff;
+}
+
+.wizard-step-pill.done span {
+  background: var(--accent-palm);
+  color: #fff;
+}
+
+.wizard-body {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.wizard-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wizard-panel h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: var(--ink-primary);
+}
+
+.wizard-card-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.wizard-style-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+.wizard-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 11px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-hairline);
+  background: var(--bg-surface);
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.wizard-choice strong {
+  font-size: 12.5px;
+  color: var(--ink-primary);
+}
+
+.wizard-choice span {
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+}
+
+.wizard-choice.active {
+  border-color: var(--accent-terracotta);
+  background: var(--accent-terracotta-soft);
+}
+
+/* Saved Plans Compare Modal */
+.save-plan-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.saved-list {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.saved-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface-warm);
+}
+
+.saved-row.selected {
+  border-color: var(--accent-palm);
+  background: var(--accent-palm-soft);
+}
+
+@media (max-width: 720px) {
+  .wizard-card-row,
+  .wizard-style-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -1735,15 +2008,6 @@ button {
   right: 18px !important;
   bottom: 18px !important;
   transform: none !important;
-}
-
-/* Roomier TopBar defaults */
-.project-title-input {
-  width: 225px;
-}
-
-.template-select {
-  max-width: 235px;
 }
 
 /* =========================================================

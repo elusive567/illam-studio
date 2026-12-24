@@ -12,6 +12,8 @@ import {
   RotateCcw,
   ChevronDown,
   FolderOpen,
+  Sparkles,
+  GitCompare,
 } from 'lucide-react';
 import { TEMPLATES } from '../data/templates';
 
@@ -33,6 +35,9 @@ export default function TopBar({
   onImportJson,
   onReset,
   onOpenBrief,
+  onOpenWizard,
+  onOpenCompare,
+  savedCount = 0,
 }) {
   const fileInputRef = useRef(null);
   const menuRef = useRef(null);
@@ -119,7 +124,7 @@ export default function TopBar({
               onClick={() => onUnitSystemChange('metric')}
               title="Metric Units: Meters & Sq.M (for CMDA/DTCP filings)"
             >
-              m · sq.m
+              m
             </button>
           </div>
 
@@ -167,7 +172,7 @@ export default function TopBar({
               title="Undo (Ctrl+Z)"
               aria-label="Undo"
             >
-              <Undo2 size={15} />
+              <Undo2 size={14} />
             </button>
             <button
               id="redo-btn"
@@ -178,10 +183,20 @@ export default function TopBar({
               title="Redo (Ctrl+Y)"
               aria-label="Redo"
             >
-              <Redo2 size={15} />
+              <Redo2 size={14} />
             </button>
           </>
         )}
+
+        <button id="open-wizard-btn" type="button" className="btn btn-sm" onClick={onOpenWizard} title="60-second Start My Home Wizard">
+          <Sparkles size={13} color="#b85032" />
+          Wizard
+        </button>
+
+        <button id="open-compare-btn" type="button" className="btn btn-sm" onClick={onOpenCompare} title="Save & compare Option A vs Option B">
+          <GitCompare size={13} color="#2f664f" />
+          Compare{savedCount > 0 ? ` (${savedCount})` : ''}
+        </button>
 
         <div className="dropdown-wrap" ref={menuRef}>
           <button
@@ -193,7 +208,7 @@ export default function TopBar({
           >
             <FolderOpen size={13} />
             File
-            <ChevronDown size={12} />
+            <ChevronDown size={11} />
           </button>
           {menuOpen && (
             <div className="dropdown-menu" role="menu">
@@ -241,7 +256,7 @@ export default function TopBar({
 
         <button id="open-brief-btn" type="button" className="btn btn-primary btn-sm" onClick={onOpenBrief}>
           <FileText size={13} />
-          Architect Brief
+          Brief
         </button>
       </div>
     </header>

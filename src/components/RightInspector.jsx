@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import RoomVisualCard from './RoomVisualCard';
 import { FLOOR_FINISHES, ROOM_TYPES, FURNITURE_MAP } from '../data/catalog';
+import { calculateRoomInteriorCost } from '../data/boq';
 import {
   COST_TIERS,
   M_PER_FT,
@@ -78,6 +79,164 @@ export default function RightInspector({
               onToggleAutoFocus={onToggleAutoFocus3D}
               onFocusNow={() => onFocusRoom3D?.(selectedRoom.id)}
             />
+
+            {/* HomeLane-Style Live Room Interior Quote */}
+            {!selectedRoom.openToSky && selectedRoom.type !== 'sump_rwh' && (() => {
+              const quote = calculateRoomInteriorCost(selectedRoom, metrics.cityMeta?.multiplier || 1);
+              const cfg = selectedRoom.interiorConfig || {};
+              const patchCfg = (p) =>
+                onUpdateRoom(selectedRoom.id, { interiorConfig: { ...cfg, ...p } });
+              const isKitchen = selectedRoom.type === 'kitchen_wet' || selectedRoom.type === 'kitchen_dry';
+              const isBed = selectedRoom.type === 'master_bed' || selectedRoom.type === 'bedroom';
+              const isLiving = selectedRoom.type === 'living' || selectedRoom.type === 'dining';
+
+              return (
+                <div className="room-quote-box" id="room-quote-box">
+                  <div className="room-quote-head">
+                    <span>Live Interior Estimate ({metrics.cityMeta.shortLabel})</span>
+                    <strong className="mono" id="room-quote-total">{formatINR(quote.total)}</strong>
+                  </div>
+
+                  {isKitchen && (
+                    <div className="room-quote-controls">
+                      <div className="quote-row">
+                        <span className="quote-lbl">Shape</span>
+                        <div className="quote-pills">
+                          {[
+                            { id: 'l_shape', label: 'L' },
+                            { id: 'u_shape', label: 'U' },
+                            { id: 'parallel', label: 'II' },
+                            { id: 'straight', label: 'Straight' },
+                          ].map((o) => (
+                            <button
+                              key={o.id}
+                              type="button"
+                              className={`q-pill ${(cfg.shape || 'l_shape') === o.id ? 'active' : ''}`}
+                              onClick={() => patchCfg({ shape: o.id })}
+                            >
+                              {o.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="quote-row">
+                        <span className="quote-lbl">Core</span>
+                        <div className="quote-pills">
+                          {[
+                            { id: 'bwr', label: 'BWR' },
+                            { id: 'hdhmr', label: 'HDHMR' },
+                            { id: 'bwp', label: 'BWP' },
+                          ].map((o) => (
+                            <button
+                              key={o.id}
+                              type="button"
+                              className={`q-pill ${(cfg.core || 'bwp') === o.id ? 'active' : ''}`}
+                              onClick={() => patchCfg({ core: o.id })}
+                            >
+                              {o.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="quote-row">
+                        <span className="quote-lbl">Shutter</span>
+                        <div className="quote-pills">
+                          {[
+                            { id: 'laminate', label: 'Lam' },
+                            { id: 'acrylic', label: 'Acrylic' },
+                            { id: 'pu', label: 'PU' },
+                          ].map((o) => (
+                            <button
+                              key={o.id}
+                              id={`kitchen-finish-${o.id}`}
+                              type="button"
+                              className={`q-pill ${(cfg.finish || 'laminate') === o.id ? 'active' : ''}`}
+                              onClick={() => patchCfg({ finish: o.id })}
+                            >
+                              {o.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="quote-row">
+                        <span className="quote-lbl">Top</span>
+                        <div className="quote-pills">
+                          {[
+                            { id: 'granite', label: 'Granite' },
+                            { id: 'quartz', label: 'Quartz' },
+                          ].map((o) => (
+                            <button
+                              key={o.id}
+                              id={`kitchen-top-${o.id}`}
+                              type="button"
+                              className={`q-pill ${(cfg.countertop || 'granite') === o.id ? 'active' : ''}`}
+                              onClick={() => patchCfg({ countertop: o.id })}
+                            >
+                              {o.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {isBed && (
+                    <div className="room-quote-controls">
+                      <div className="quote-row">
+                        <span className="quote-lbl">Wardrobe</span>
+                        <div className="quote-pills">
+                          {[6, 8, 10].map((ft) => (
+                            <button
+                              key={ft}
+                              type="button"
+                              className={`q-pill ${(cfg.wardrobeFt || (selectedRoom.type === 'master_bed' ? 8 : 6)) === ft ? 'active' : ''}`}
+                              onClick={() => patchCfg({ wardrobeFt: ft })}
+                            >
+                              {ft}&apos;
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="quote-row">
+                        <span className="quote-lbl">Finish</span>
+                        <div className="quote-pills">
+                          {['laminate', 'acrylic', 'veneer'].map((fin) => (
+                            <button
+                              key={fin}
+                              type="button"
+                              className={`q-pill ${(cfg.finish || 'laminate') === fin ? 'active' : ''}`}
+                              onClick={() => patchCfg({ finish: fin })}
+                            >
+                              {fin === 'laminate' ? 'Lam' : fin === 'acrylic' ? 'Acrylic' : 'Veneer'}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {(isBed || isLiving) && (
+                    <label className="autofocus-toggle" style={{ fontSize: 10.5 }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(cfg.falseCeiling)}
+                        onChange={(e) => patchCfg({ falseCeiling: e.target.checked })}
+                      />
+                      <span>Include Gypsum False Ceiling + Warm LEDs</span>
+                    </label>
+                  )}
+
+                  <div className="room-quote-lines">
+                    {quote.breakdown.map((b, i) => (
+                      <div className="quote-line" key={i}>
+                        <span>{b.label}</span>
+                        <span className="mono">{formatINR(b.amount)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="field">
               <label htmlFor="room-label-input">Room Name</label>
@@ -360,12 +519,12 @@ export default function RightInspector({
         <div className="panel-section">
           <div className="section-label">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <IndianRupee size={11} /> TN Turnkey Budget
+              <IndianRupee size={11} /> {metrics.cityMeta.shortLabel} Budget
             </span>
             <span className="mono">
               {isMetric
-                ? `₹${Math.round(metrics.tier.ratePerSqft * 10.7639).toLocaleString('en-IN')}/sq.m`
-                : `₹${metrics.tier.ratePerSqft.toLocaleString('en-IN')}/sq.ft`}
+                ? `₹${Math.round(metrics.effectiveRatePerSqft * 10.7639).toLocaleString('en-IN')}/sq.m`
+                : `₹${metrics.effectiveRatePerSqft.toLocaleString('en-IN')}/sq.ft`}
             </span>
           </div>
 

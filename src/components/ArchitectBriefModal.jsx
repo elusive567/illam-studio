@@ -3,6 +3,7 @@ import { Printer, X, Download } from 'lucide-react';
 import { FloorPlanDrawing } from './FloorPlan2D';
 import { FLOOR_FINISH_MAP, WALL_FINISH_MAP, ROOF_STYLES } from '../data/catalog';
 import { INTERIOR_ITEM_MAP } from '../data/interiors';
+import { BRAND_MATRIX } from '../data/boq';
 import {
   SOIL_TYPES,
   PLOT_SHAPES,
@@ -76,7 +77,7 @@ export default function ArchitectBriefModal({
             <div className="brief-meta-right">
               <div>Date: {today}</div>
               <div>
-                Facing: {roadFacing === 'N' ? 'North' : roadFacing === 'E' ? 'East' : roadFacing === 'S' ? 'South' : 'West'} ·{' '}
+                {metrics.cityMeta.shortLabel} · {roadFacing === 'N' ? 'North' : roadFacing === 'E' ? 'East' : roadFacing === 'S' ? 'South' : 'West'}-Facing ·{' '}
                 {formatLengthShort(plan.plot.roadWidthFt || 30, unitSystem)} Road
               </div>
               <div>Style: {roofLabel}</div>
@@ -115,8 +116,8 @@ export default function ArchitectBriefModal({
               <div className="brief-stat-note">
                 Build {formatINR(metrics.estimatedCost)} @{' '}
                 {unitSystem === 'metric'
-                  ? `₹${Math.round(metrics.tier.ratePerSqft * 10.7639).toLocaleString('en-IN')}/sq.m`
-                  : `₹${metrics.tier.ratePerSqft.toLocaleString('en-IN')}/sq.ft`}{' '}
+                  ? `₹${Math.round(metrics.effectiveRatePerSqft * 10.7639).toLocaleString('en-IN')}/sq.m`
+                  : `₹${metrics.effectiveRatePerSqft.toLocaleString('en-IN')}/sq.ft`}{' '}
                 + 15% Site/EB/Fees
               </div>
             </div>
@@ -297,6 +298,27 @@ export default function ArchitectBriefModal({
               </table>
             </div>
           )}
+
+          {/* Approved Brand Specification Summary for Contractor */}
+          <div className="brief-section">
+            <h3>Approved Brand Specification ({metrics.tier.label} Package · {metrics.cityMeta.shortLabel})</h3>
+            <table className="brief-table">
+              <thead>
+                <tr>
+                  <th style={{ width: '36%' }}>Category</th>
+                  <th>Committed Brand / Specification</th>
+                </tr>
+              </thead>
+              <tbody>
+                {BRAND_MATRIX.map((b) => (
+                  <tr key={b.category}>
+                    <td><strong>{b.category}</strong></td>
+                    <td>{b[costTier] || b.standard}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           {/* Vastu, Climate & Technical Notes */}
           <div className="brief-section">

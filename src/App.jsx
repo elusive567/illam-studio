@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Compass, HardHat, Palette } from 'lucide-react';
+import { Compass, HardHat, Palette, Calculator } from 'lucide-react';
 import TopBar from './components/TopBar';
 import LeftPalette from './components/LeftPalette';
 import FloorPlan2D from './components/FloorPlan2D';
@@ -7,14 +7,18 @@ import HousePreview3D from './components/HousePreview3D';
 import RightInspector from './components/RightInspector';
 import BuildGuide from './components/BuildGuide';
 import InteriorsCatalog from './components/InteriorsCatalog';
+import BoqEstimator from './components/BoqEstimator';
+import StartWizardModal from './components/StartWizardModal';
+import SavedPlansModal from './components/SavedPlansModal';
 import ArchitectBriefModal from './components/ArchitectBriefModal';
 import { getTemplatePlan } from './data/templates';
 import { ROOM_TYPE_MAP } from './data/catalog';
 import { HOUSE_LAYERS, FIVE_YEAR_ROADMAP } from './data/curriculum';
-import { clamp, normalizePlan, snapTo, uid } from './utils/units';
+import { calculatePlanMetrics, clamp, formatINR, normalizePlan, snapTo, uid } from './utils/units';
 
-const STORAGE_KEY = 'illam_studio_plan_v2'; // bumped cleanly so upgraded zero-overlap templates load fresh
+const STORAGE_KEY = 'illam_studio_plan_v2';
 const CHECKLIST_STORAGE_KEY = 'illam_studio_checklist_v1';
+const SAVED_PLANS_KEY = 'illam_studio_saved_plans_v1';
 const MAX_HISTORY = 30;
 
 function loadInitialPlan() {
@@ -43,10 +47,25 @@ function loadInitialChecklist() {
   return {};
 }
 
+function loadSavedPlans() {
+  try {
+    const raw = localStorage.getItem(SAVED_PLANS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // Ignore storage parse failures
+  }
+  return [];
+}
+
 export default function App() {
-  const [section, setSection] = useState('studio'); // 'studio' | 'guide' | 'interiors'
+  const [section, setSection] = useState('studio'); // 'studio' | 'guide' | 'interiors' | 'boq'
   const [plan, setPlan] = useState(loadInitialPlan);
   const [checkedItems, setCheckedItems] = useState(loadInitialChecklist);
+  const [savedPlans, setSavedPlans] = useState(loadSavedPlans);
+  const [boqOverrides, setBoqOverrides] = useState({});
   const [templateId, setTemplateId] = useState('tn_30x40_duplex');
   const [activeFloor, setActiveFloor] = useState(0);
   const [selectedRoomId, setSelectedRoomId] = useState(null);
@@ -67,6 +86,8 @@ export default function App() {
     furniture: true,
   });
   const [briefOpen, setBriefOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [snapshotUrl, setSnapshotUrl] = useState(null);
   const [manualSnapshot, setManualSnapshot] = useState(false);
   const [toast, setToast] = useState(null);
@@ -100,6 +121,14 @@ export default function App() {
       // Ignore quota errors
     }
   }, [checkedItems]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify(savedPlans));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [savedPlans]);
 
   const commitHistory = useCallback(() => {
     const snap = JSON.parse(JSON.stringify(planRef.current));
@@ -170,6 +199,8 @@ export default function App() {
       } else if (e.key === 'Escape') {
         setSelectedRoomId(null);
         setBriefOpen(false);
+        setWizardOpen(false);
+        setCompareOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -188,6 +219,52 @@ export default function App() {
     setCutawayMode('full');
     setSection('studio');
     showToast('Loaded template');
+  };
+
+  const handleLaunchWizard = ({ plan: newPlan, templateId: tplId, costTier: tier }) => {
+    commitHistory();
+    setPlan(normalizePlan(newPlan));
+    setTemplateId(tplId);
+    setCostTier(tier);
+    setActiveFloor(0);
+    setSelectedRoomId(null);
+    setSnapshotUrl(null);
+    setManualSnapshot(false);
+    setCutawayMode('full');
+    setWizardOpen(false);
+    setSection('studio');
+    showToast('Built your custom plan!');
+  };
+
+  const handleSaveCurrentPlan = (name) => {
+    const entry = {
+      id: uid('saved'),
+      name,
+      savedAt: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+      costTier,
+      plan: JSON.parse(JSON.stringify(plan)),
+    };
+    setSavedPlans((prev) => [entry, ...prev]);
+    showToast(`Saved "${name}"`);
+  };
+
+  const handleLoadSavedPlan = (entry) => {
+    commitHistory();
+    setPlan(normalizePlan(JSON.parse(JSON.stringify(entry.plan))));
+    setCostTier(entry.costTier || 'standard');
+    setActiveFloor(0);
+    setSelectedRoomId(null);
+    setSnapshotUrl(null);
+    setManualSnapshot(false);
+    setCutawayMode('full');
+    setCompareOpen(false);
+    setSection('studio');
+    showToast(`Loaded "${entry.name}"`);
+  };
+
+  const handleDeleteSavedPlan = (id) => {
+    setSavedPlans((prev) => prev.filter((p) => p.id !== id));
+    showToast('Deleted saved layout');
   };
 
   const handleUpdatePlot = (patch) => {
@@ -437,6 +514,7 @@ export default function App() {
     FIVE_YEAR_ROADMAP.reduce((sum, y) => sum + y.milestones.length, 0);
   const doneChecks = Object.values(checkedItems).filter(Boolean).length;
   const pinnedCount = (plan.specShortlist || []).length;
+  const navMetrics = calculatePlanMetrics(plan, costTier);
 
   return (
     <div className="studio-shell">
@@ -461,6 +539,9 @@ export default function App() {
         onImportJson={handleImportJson}
         onReset={handleReset}
         onOpenBrief={handleOpenBrief}
+        onOpenWizard={() => setWizardOpen(true)}
+        onOpenCompare={() => setCompareOpen(true)}
+        savedCount={savedPlans.length}
       />
 
       <nav className="subnav" aria-label="Studio phases">
@@ -471,7 +552,7 @@ export default function App() {
           onClick={() => setSection('studio')}
         >
           <Compass size={14} />
-          <span>1. 2D / 3D Architecture Studio</span>
+          <span>1. 2D / 3D Studio</span>
         </button>
         <button
           id="nav-guide"
@@ -480,7 +561,7 @@ export default function App() {
           onClick={() => setSection('guide')}
         >
           <HardHat size={14} />
-          <span>2. Build From Scratch (TN Guide)</span>
+          <span>2. Build From Scratch</span>
           <span className="subnav-badge">
             {doneChecks}/{totalChecks}
           </span>
@@ -492,8 +573,18 @@ export default function App() {
           onClick={() => setSection('interiors')}
         >
           <Palette size={14} />
-          <span>3. Indian Interiors &amp; Materials</span>
+          <span>3. Indian Interiors</span>
           <span className="subnav-badge">{pinnedCount} pinned</span>
+        </button>
+        <button
+          id="nav-boq"
+          type="button"
+          className={`subnav-tab ${section === 'boq' ? 'active' : ''}`}
+          onClick={() => setSection('boq')}
+        >
+          <Calculator size={14} />
+          <span>4. BOQ &amp; Brand Specs</span>
+          <span className="subnav-badge">{formatINR(navMetrics.allInCost)}</span>
         </button>
       </nav>
 
@@ -589,6 +680,41 @@ export default function App() {
             onApplyFloorFinish={handleApplyFloorFinish}
           />
         </main>
+      )}
+
+      {section === 'boq' && (
+        <main className="page-scroll">
+          <BoqEstimator
+            plan={plan}
+            costTier={costTier}
+            onCostTierChange={setCostTier}
+            onUpdatePlot={handleUpdatePlot}
+            boqOverrides={boqOverrides}
+            onBoqOverrideChange={(id, grade) => setBoqOverrides((prev) => ({ ...prev, [id]: grade }))}
+            onResetBoqOverrides={() => setBoqOverrides({})}
+            unitSystem={unitSystem}
+          />
+        </main>
+      )}
+
+      {wizardOpen && (
+        <StartWizardModal
+          onClose={() => setWizardOpen(false)}
+          onLaunch={handleLaunchWizard}
+        />
+      )}
+
+      {compareOpen && (
+        <SavedPlansModal
+          currentPlan={plan}
+          currentCostTier={costTier}
+          savedPlans={savedPlans}
+          onSaveCurrent={handleSaveCurrentPlan}
+          onLoadSaved={handleLoadSavedPlan}
+          onDeleteSaved={handleDeleteSavedPlan}
+          unitSystem={unitSystem}
+          onClose={() => setCompareOpen(false)}
+        />
       )}
 
       {briefOpen && (
