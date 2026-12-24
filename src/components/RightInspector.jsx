@@ -78,6 +78,12 @@ export default function RightInspector({
               autoFocus3D={autoFocus3D}
               onToggleAutoFocus={onToggleAutoFocus3D}
               onFocusNow={() => onFocusRoom3D?.(selectedRoom.id)}
+              selectedStyle={selectedRoom.interiorConfig?.style || (selectedRoom.type === 'living' ? 'photo' : 'modern')}
+              onChangeStyle={(style) =>
+                onUpdateRoom(selectedRoom.id, {
+                  interiorConfig: { ...(selectedRoom.interiorConfig || {}), style },
+                })
+              }
             />
 
             {/* HomeLane-Style Live Room Interior Quote */}
