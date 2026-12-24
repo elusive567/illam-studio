@@ -94,7 +94,7 @@ export default function ArchitectBriefModal({
                 {floors === 1 ? 'G' : floors === 2 ? 'G+1' : 'G+2'} · {outerWallIn}&quot; Wall
               </div>
               <div className="brief-stat-note">
-                F:{setbacks.front}&apos; R:{setbacks.rear}&apos; L:{setbacks.left}&apos; R:{setbacks.right}&apos; · Ceiling {ceilingHeightFt}&apos;
+                Front {formatLengthShort(setbacks.front, unitSystem)} · Rear {formatLengthShort(setbacks.rear, unitSystem)} · L {formatLengthShort(setbacks.left, unitSystem)} · R {formatLengthShort(setbacks.right, unitSystem)} · Ceiling {formatLengthShort(ceilingHeightFt, unitSystem)}
               </div>
             </div>
             <div className="brief-stat">

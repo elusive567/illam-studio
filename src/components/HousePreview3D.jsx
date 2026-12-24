@@ -273,7 +273,7 @@ export default function HousePreview3D({
       0.5,
       400
     );
-    camera.position.set(42, 34, 48);
+    camera.position.set(54, 42, 64);
     cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -738,20 +738,23 @@ export default function HousePreview3D({
       <div className="pane-header">
         <div className="pane-header-left">
           <span className="pane-badge pane-badge-palm">Live 3D</span>
-          <span className="pane-title">South India Sunlight &amp; Massing</span>
+          <span className="pane-title" style={{ whiteSpace: 'nowrap' }}>Massing &amp; Sun</span>
         </div>
         <div className="pane-header-right">
-          {ROOF_STYLES.map((rs) => (
-            <button
-              key={rs.id}
-              id={`roof-${rs.id}`}
-              type="button"
-              className={`hud-btn ${roofStyle === rs.id ? 'active' : ''}`}
-              onClick={() => onUpdatePlot({ roofStyle: rs.id })}
-            >
-              {rs.label}
-            </button>
-          ))}
+          <select
+            id="roof-style-select"
+            className="template-select"
+            style={{ padding: '3px 7px', fontSize: 11, maxWidth: 145 }}
+            value={roofStyle}
+            onChange={(e) => onUpdatePlot({ roofStyle: e.target.value })}
+            aria-label="Roof style"
+          >
+            {ROOF_STYLES.map((rs) => (
+              <option key={rs.id} value={rs.id}>
+                {rs.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 

@@ -1427,22 +1427,45 @@ button {
 /* Status Toast */
 .toast {
   position: fixed;
-  bottom: 18px;
+  top: 66px;
   left: 50%;
   transform: translateX(-50%);
   background: var(--ink-primary);
   color: #fff;
-  padding: 8px 16px;
+  padding: 7px 14px;
   border-radius: var(--radius-pill);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   box-shadow: var(--shadow-lg);
   z-index: 200;
+  pointer-events: none;
 }
 
 /* =========================================================
    Responsive Breakpoints
    ========================================================= */
+@media (max-width: 1360px) {
+  .project-title-input {
+    width: 150px;
+  }
+  .template-select {
+    max-width: 150px;
+  }
+  .seg-btn {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+  .topbar {
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .topbar-left,
+  .topbar-center,
+  .topbar-right {
+    gap: 5px;
+  }
+}
+
 @media (max-width: 1200px) {
   :root {
     --rail-left-width: 248px;

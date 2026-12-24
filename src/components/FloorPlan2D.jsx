@@ -239,14 +239,15 @@ export function FloorPlanDrawing({
           strokeDasharray="12 10"
           opacity={0.7}
         />
+        <rect x={plotW / 2 - 96} y={plotD + 22} width={192} height={20} rx={4} fill="#3d4340" />
         <text
           x={plotW / 2}
           y={plotD + 36}
           textAnchor="middle"
           fill="#f5f1e8"
-          fontSize="10.5"
+          fontSize="10"
           fontWeight="700"
-          letterSpacing="0.16em"
+          letterSpacing="0.14em"
           fontFamily="JetBrains Mono, monospace"
         >
           APPROACH ROAD ({facingLabel} FACING)
@@ -389,41 +390,50 @@ export function FloorPlanDrawing({
 
             {/* Room labels */}
             <g pointerEvents="none" textAnchor="middle">
-              <text
-                x={rx + rw / 2}
-                y={ry + rd / 2 - (overlays.dimensions ? 4 : -4)}
-                fontSize={Math.min(13, Math.max(8.5, Math.min(rw, rd) * 0.14))}
-                fontWeight="700"
-                fill="#1e2420"
-                fontFamily="Plus Jakarta Sans, sans-serif"
-              >
-                {room.label}
-              </text>
-              {overlays.dimensions && (
-                <>
-                  <text
-                    x={rx + rw / 2}
-                    y={ry + rd / 2 + 9}
-                    fontSize={Math.min(10, Math.max(7.5, Math.min(rw, rd) * 0.11))}
-                    fontFamily="JetBrains Mono, monospace"
-                    fill="#4c5650"
-                    fontWeight="500"
-                  >
-                    {formatLengthShort(room.w, unitSystem)} × {formatLengthShort(room.d, unitSystem)}
-                  </text>
-                  {rw > 62 && rd > 48 && (
+              {(() => {
+                const showDim = overlays.dimensions && rd >= 34 && rw >= 46;
+                const showArea = showDim && rw > 66 && rd > 58;
+                const nameFont = Math.min(12.5, Math.max(8, Math.min(rw, rd) * 0.135));
+                const dimFont = Math.min(9.5, Math.max(7, Math.min(rw, rd) * 0.1));
+                const nameY = showArea ? ry + rd / 2 - 7 : showDim ? ry + rd / 2 - 2 : ry + rd / 2 + 3;
+                return (
+                  <>
                     <text
                       x={rx + rw / 2}
-                      y={ry + rd / 2 + 21}
-                      fontSize="8.5"
-                      fontFamily="JetBrains Mono, monospace"
-                      fill="#7b837d"
+                      y={nameY}
+                      fontSize={nameFont}
+                      fontWeight="700"
+                      fill="#1e2420"
+                      fontFamily="Plus Jakarta Sans, sans-serif"
                     >
-                      {formatArea(area, unitSystem)}
+                      {room.label}
                     </text>
-                  )}
-                </>
-              )}
+                    {showDim && (
+                      <text
+                        x={rx + rw / 2}
+                        y={nameY + dimFont + 3}
+                        fontSize={dimFont}
+                        fontFamily="JetBrains Mono, monospace"
+                        fill="#4c5650"
+                        fontWeight="500"
+                      >
+                        {formatLengthShort(room.w, unitSystem)} × {formatLengthShort(room.d, unitSystem)}
+                      </text>
+                    )}
+                    {showArea && (
+                      <text
+                        x={rx + rw / 2}
+                        y={nameY + dimFont + 15}
+                        fontSize="8.2"
+                        fontFamily="JetBrains Mono, monospace"
+                        fill="#7b837d"
+                      >
+                        {formatArea(area, unitSystem)}
+                      </text>
+                    )}
+                  </>
+                );
+              })()}
             </g>
 
             {/* Doors, Windows & Arches */}
@@ -504,23 +514,23 @@ export function FloorPlanDrawing({
           {[0, 1, 2].map((row) =>
             [0, 1, 2].map((col) => {
               const cx = (col + 0.5) / 3;
-              const cy = (row + 0.5) / 3;
-              const z = getVastuZone(cx, cy, roadFacing);
+              const cy = row / 3;
+              const z = getVastuZone(cx, (row + 0.5) / 3, roadFacing);
               return (
-                <g key={`${row}-${col}`} transform={`translate(${cx * plotW}, ${cy * plotD})`}>
-                  <rect x={-42} y={-14} width={84} height={24} rx={4} fill="rgba(245, 237, 219, 0.88)" stroke="#d9bc84" strokeWidth={0.8} />
+                <g key={`${row}-${col}`} transform={`translate(${cx * plotW}, ${cy * plotD + 16})`}>
+                  <rect x={-44} y={-10} width={88} height={21} rx={4} fill="rgba(245, 237, 219, 0.92)" stroke="#d9bc84" strokeWidth={0.8} />
                   <text
                     x={0}
-                    y={-2}
+                    y={-1}
                     textAnchor="middle"
-                    fontSize="8.5"
+                    fontSize="7.4"
                     fontWeight="700"
                     fill="#875f1a"
                     fontFamily="JetBrains Mono, monospace"
                   >
                     {z.code} · {z.sanskrit.toUpperCase()}
                   </text>
-                  <text x={0} y={7} textAnchor="middle" fontSize="6.8" fill="#8f6c2e">
+                  <text x={0} y={7.5} textAnchor="middle" fontSize="6.4" fill="#8f6c2e">
                     {z.code === 'NE'
                       ? 'Pooja / Entry'
                       : z.code === 'SE'
@@ -530,7 +540,7 @@ export function FloorPlanDrawing({
                       : z.code === 'NW'
                       ? 'Guest / Bath'
                       : z.code === 'C'
-                      ? 'Keep Open / Mutram'
+                      ? 'Open / Mutram'
                       : z.name}
                   </text>
                 </g>
@@ -545,42 +555,40 @@ export function FloorPlanDrawing({
         <g pointerEvents="none">
           {/* Morning East Sun */}
           <g transform={`translate(${edgeMid(eastEdge).x}, ${edgeMid(eastEdge).y})`}>
-            <circle r={12} fill="#f7c95c" opacity={0.9} stroke="#b88635" strokeWidth={1.2} />
+            <circle r={12} fill="#f7c95c" opacity={0.92} stroke="#b88635" strokeWidth={1.2} />
             <text y={3} textAnchor="middle" fontSize="7" fontWeight="700" fill="#5e4009" fontFamily="JetBrains Mono, monospace">
               AM
             </text>
           </g>
           {/* Harsh West Afternoon Heat */}
           <g transform={`translate(${edgeMid(westEdge).x}, ${edgeMid(westEdge).y})`}>
-            <circle r={13} fill="#d9603b" opacity={0.9} stroke="#8f3016" strokeWidth={1.2} />
+            <circle r={13} fill="#d9603b" opacity={0.92} stroke="#8f3016" strokeWidth={1.2} />
             <text y={3} textAnchor="middle" fontSize="7" fontWeight="700" fill="#fff" fontFamily="JetBrains Mono, monospace">
               PM
             </text>
           </g>
           {/* Breeze Indicator */}
-          <g transform={`translate(${plotW + 10}, ${-10})`}>
-            <text
-              x={0}
-              y={-18}
-              textAnchor="end"
-              fontSize="8.5"
-              fontWeight="700"
-              fill="#2f664f"
-              fontFamily="JetBrains Mono, monospace"
-            >
-              AM = Cool East Light · PM = Shade West Wall
-            </text>
-          </g>
           <text
-            x={edgeMid(swEdge).x}
-            y={plotD + 60}
+            x={plotW / 2}
+            y={-32}
             textAnchor="middle"
-            fontSize="9"
+            fontSize="8.2"
+            fontWeight="700"
+            fill="#2f664f"
+            fontFamily="JetBrains Mono, monospace"
+          >
+            AM: Cool East Light · PM: Shade West Wall
+          </text>
+          <text
+            x={plotW / 2}
+            y={plotD + 62}
+            textAnchor="middle"
+            fontSize="8.5"
             fontWeight="600"
             fill="#2f664f"
             fontFamily="JetBrains Mono, monospace"
           >
-            SW/NE MONSOON CROSS-VENTILATION AXIS
+            SW / NE MONSOON CROSS-VENTILATION AXIS ({swEdge === 'S' ? 'FRONT ↔ REAR' : 'CROSS-FLOW'})
           </text>
         </g>
       )}

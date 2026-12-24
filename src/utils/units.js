@@ -171,7 +171,7 @@ export function getVastuZone(nx, ny, roadFacing = 'E') {
   if (row === 'S' && col === 'W') return { code: 'SW', name: 'South-West', sanskrit: 'Nairutya' };
   if (row === 'N' && col === 'W') return { code: 'NW', name: 'North-West', sanskrit: 'Vayu' };
   if (row === 'N') return { code: 'N', name: 'North', sanskrit: 'Kubera' };
-  if (row === 'E') return { code: 'E', name: 'East', sanskrit: 'Indra' };
+  if (col === 'E') return { code: 'E', name: 'East', sanskrit: 'Indra' };
   if (row === 'S') return { code: 'S', name: 'South', sanskrit: 'Yama' };
   return { code: 'W', name: 'West', sanskrit: 'Varuna' };
 }

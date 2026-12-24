@@ -306,7 +306,7 @@ export default function RightInspector({
                     padding: '2px 6px',
                   }}
                 >
-                  {getFloorShortLabel(Number(fIdx))}: {Math.round(area).toLocaleString('en-IN')} sq.ft
+                  {getFloorShortLabel(Number(fIdx))}: {formatArea(area, unitSystem)}
                 </span>
               ))}
             </div>
@@ -319,7 +319,11 @@ export default function RightInspector({
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               <IndianRupee size={11} /> TN Indicative Budget
             </span>
-            <span className="mono">₹{metrics.tier.ratePerSqft}/sq.ft</span>
+            <span className="mono">
+              {unitSystem === 'metric'
+                ? `₹${Math.round(metrics.tier.ratePerSqft * 10.7639).toLocaleString('en-IN')}/sq.m`
+                : `₹${metrics.tier.ratePerSqft.toLocaleString('en-IN')}/sq.ft`}
+            </span>
           </div>
 
           <div className="cost-box">
