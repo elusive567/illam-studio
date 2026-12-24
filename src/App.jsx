@@ -10,6 +10,7 @@ import InteriorsCatalog from './components/InteriorsCatalog';
 import BoqEstimator from './components/BoqEstimator';
 import StartWizardModal from './components/StartWizardModal';
 import SavedPlansModal from './components/SavedPlansModal';
+import QuickStartModal from './components/QuickStartModal';
 import ArchitectBriefModal from './components/ArchitectBriefModal';
 import { getTemplatePlan } from './data/templates';
 import { ROOM_TYPE_MAP } from './data/catalog';
@@ -88,6 +89,7 @@ export default function App() {
   const [briefOpen, setBriefOpen] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [snapshotUrl, setSnapshotUrl] = useState(null);
   const [manualSnapshot, setManualSnapshot] = useState(false);
   const [toast, setToast] = useState(null);
@@ -543,6 +545,7 @@ export default function App() {
         onOpenBrief={handleOpenBrief}
         onOpenWizard={() => setWizardOpen(true)}
         onOpenCompare={() => setCompareOpen(true)}
+        onOpenGuide={() => setGuideOpen(true)}
         savedCount={savedPlans.length}
       />
 
@@ -706,6 +709,14 @@ export default function App() {
         <StartWizardModal
           onClose={() => setWizardOpen(false)}
           onLaunch={handleLaunchWizard}
+        />
+      )}
+
+      {guideOpen && (
+        <QuickStartModal
+          onClose={() => setGuideOpen(false)}
+          onJumpSection={(sec) => setSection(sec)}
+          onOpenWizard={() => setWizardOpen(true)}
         />
       )}
 

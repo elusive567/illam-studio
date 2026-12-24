@@ -8,6 +8,7 @@ import {
   TERRACE_COATING_OPTIONS,
   calculateExteriorMaintenancePlan,
   calculateMaterialBoq,
+  calculateWholeHomeInteriors,
 } from '../data/boq';
 import {
   COST_TIERS,
@@ -35,6 +36,7 @@ export default function BoqEstimator({
 
   const metrics = calculatePlanMetrics(plan, costTier);
   const boq = calculateMaterialBoq(plan, metrics, boqOverrides);
+  const wholeHomeInteriors = calculateWholeHomeInteriors(plan, metrics.cityMeta?.multiplier || 1);
   const maint = calculateExteriorMaintenancePlan(plan, metrics, {
     horizonYears,
     annualTouchUp,
@@ -242,9 +244,27 @@ export default function BoqEstimator({
                     <td className="mono" style={{ textAlign: 'right', fontWeight: 700 }}>{formatINR(boq.siteFees)}</td>
                   </tr>
                   <tr style={{ background: 'var(--accent-terracotta-soft)' }}>
-                    <td colSpan={4}><strong>Grand Total All-In Turnkey Budget ({metrics.cityMeta.shortLabel})</strong></td>
+                    <td colSpan={4}><strong>Grand Total Civil + MEP + Coatings BOQ ({metrics.cityMeta.shortLabel})</strong></td>
                     <td className="mono" style={{ textAlign: 'right', fontWeight: 700, color: 'var(--accent-terracotta-dark)' }}>
                       {formatINR(boq.grandTotal)}
+                    </td>
+                  </tr>
+                  <tr style={{ background: 'var(--bg-surface-warm)' }}>
+                    <td colSpan={4}>
+                      <strong>+ Estimated Modular &amp; Room Interiors</strong>{' '}
+                      <span style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>(Summed from Studio room selections across {wholeHomeInteriors.roomCount} rooms)</span>
+                    </td>
+                    <td className="mono" style={{ textAlign: 'right', fontWeight: 600 }}>
+                      {formatINR(wholeHomeInteriors.total)}
+                    </td>
+                  </tr>
+                  <tr style={{ background: 'var(--accent-palm-soft)' }} id="boq-combined-total-row">
+                    <td colSpan={4}>
+                      <strong>Combined Civil BOQ + Interiors Turnkey Total</strong>{' '}
+                      <span style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>(Excludes land, stamp duty &amp; registration)</span>
+                    </td>
+                    <td className="mono" style={{ textAlign: 'right', fontWeight: 700, color: 'var(--accent-palm)' }}>
+                      {formatINR(boq.grandTotal + wholeHomeInteriors.total)}
                     </td>
                   </tr>
                 </tbody>

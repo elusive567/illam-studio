@@ -11,9 +11,9 @@ export const GRADE_LABELS = {
 };
 
 export const MASONRY_TYPES = [
-  { id: 'aac', label: 'AAC Blocks (6"/8")', unit: 'Blocks', perSqft: 1.25, rates: { basic: 48, standard: 56, premium: 68 } },
-  { id: 'red_brick', label: 'Chamber Red Bricks', unit: 'Bricks', perSqft: 18, rates: { basic: 8.5, standard: 10.5, premium: 12.5 } },
-  { id: 'concrete_block', label: 'Solid Concrete Blocks', unit: 'Blocks', perSqft: 1.6, rates: { basic: 36, standard: 42, premium: 50 } },
+  { id: 'aac', label: 'AAC Blocks (6"/8")', unit: 'Blocks', perSqft: 1.35, rates: { basic: 48, standard: 56, premium: 68 } },
+  { id: 'red_brick', label: 'Chamber Red Bricks', unit: 'Bricks', perSqft: 11, rates: { basic: 8.5, standard: 10.5, premium: 12.5 } },
+  { id: 'concrete_block', label: 'Solid Concrete Blocks', unit: 'Blocks', perSqft: 2.0, rates: { basic: 36, standard: 42, premium: 50 } },
 ];
 
 export const EXTERIOR_PAINT_OPTIONS = [
@@ -289,10 +289,10 @@ export function calculateMaterialBoq(plan, metrics, overrides = {}) {
     {
       id: 'interior_paint',
       name: 'Interior Putty, Primer & Emulsion',
-      note: '2 coats acrylic putty + 1 primer + 2 coats emulsion',
-      qty: Math.round(builtUp * 0.14),
-      unit: 'Litres',
-      rates: { basic: 230, standard: 340, premium: 490 },
+      note: 'Wall + ceiling area (~3× built-up) · 2 coats putty + primer + 2 coats + labour',
+      qty: Math.round(builtUp * 3.0),
+      unit: 'sq.ft',
+      rates: { basic: 24, standard: 34, premium: 48 },
     },
     {
       id: 'exterior_paint',

@@ -14,6 +14,7 @@ import {
   FolderOpen,
   Sparkles,
   GitCompare,
+  HelpCircle,
 } from 'lucide-react';
 import { TEMPLATES } from '../data/templates';
 
@@ -37,6 +38,7 @@ export default function TopBar({
   onOpenBrief,
   onOpenWizard,
   onOpenCompare,
+  onOpenGuide,
   savedCount = 0,
 }) {
   const fileInputRef = useRef(null);
@@ -187,6 +189,17 @@ export default function TopBar({
             </button>
           </>
         )}
+
+        <button
+          id="open-guide-btn"
+          type="button"
+          className="btn btn-sm"
+          onClick={onOpenGuide}
+          title="Quick-Start Guide: How to use Illam Studio"
+        >
+          <HelpCircle size={13} color="#2f664f" />
+          Guide
+        </button>
 
         <button id="open-wizard-btn" type="button" className="btn btn-sm" onClick={onOpenWizard} title="60-second Start My Home Wizard">
           <Sparkles size={13} color="#b85032" />

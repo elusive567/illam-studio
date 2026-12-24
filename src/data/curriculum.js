@@ -138,7 +138,7 @@ export const HOUSE_LAYERS = [
     id: 'mep_openings',
     order: 6,
     shortTitle: 'MEP & Windows',
-    title: 'Plumbing, TANGEDCO EB, Solar & Openings',
+    title: 'Plumbing, TNPDCL (TANGEDCO) EB, Solar & Openings',
     costShare: '14–18% of Civil Cost',
     color: '#3c7e96',
     summary:
@@ -148,7 +148,7 @@ export const HOUSE_LAYERS = [
     materials: [
       { name: 'Plumbing Pipes', spec: 'CPVC (hot/cold), UPVC (cold supply), SWR PVC (drainage — Finolex/Ashirvad)' },
       { name: 'Wiring & Earthing', spec: 'FRLS copper (Finolex/Polycab), RCCB/ELCB safety breakers, copper plate earthing' },
-      { name: 'TANGEDCO 3-Phase Load', spec: 'Plan 5–10 kW 3-phase + inverter backup + 32A EV conduit in porch' },
+      { name: 'TNPDCL (TANGEDCO) 3-Phase Load', spec: 'Plan 5–10 kW 3-phase + inverter backup + 32A EV conduit in porch' },
       { name: 'Windows', spec: 'UPVC (acoustic/rain-tight, zero termites) vs Anodized Aluminium vs Teak' },
       { name: 'Main & Room Doors', spec: 'Burma/Ghana teak main door; WPC frames for bath doors' },
     ],
