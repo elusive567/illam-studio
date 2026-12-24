@@ -88,7 +88,12 @@ export default function RightInspector({
                 onUpdateRoom(selectedRoom.id, { interiorConfig: { ...cfg, ...p } });
               const isKitchen = selectedRoom.type === 'kitchen_wet' || selectedRoom.type === 'kitchen_dry';
               const isBed = selectedRoom.type === 'master_bed' || selectedRoom.type === 'bedroom';
-              const isLiving = selectedRoom.type === 'living' || selectedRoom.type === 'dining';
+              const isLivingOnly = selectedRoom.type === 'living';
+              const isDiningOnly = selectedRoom.type === 'dining';
+              const isLiving = isLivingOnly || isDiningOnly;
+              const isBath = selectedRoom.type === 'bath';
+              const isPooja = selectedRoom.type === 'pooja';
+              const hasUniversal = isKitchen || isBed || isLiving;
 
               return (
                 <div className="room-quote-box" id="room-quote-box">
@@ -177,6 +182,24 @@ export default function RightInspector({
                           ))}
                         </div>
                       </div>
+                      <label className="autofocus-toggle" style={{ fontSize: 10.5 }}>
+                        <input
+                          id="kitchen-pantry-toggle"
+                          type="checkbox"
+                          checked={Boolean(cfg.tallPantry)}
+                          onChange={(e) => patchCfg({ tallPantry: e.target.checked })}
+                        />
+                        <span>Tall Pantry Unit + Loft Cabinets</span>
+                      </label>
+                      <label className="autofocus-toggle" style={{ fontSize: 10.5 }}>
+                        <input
+                          id="kitchen-appliances-toggle"
+                          type="checkbox"
+                          checked={Boolean(cfg.appliancesPack)}
+                          onChange={(e) => patchCfg({ appliancesPack: e.target.checked })}
+                        />
+                        <span>Hob, Chimney &amp; RO/DW Points</span>
+                      </label>
                     </div>
                   )}
 
@@ -212,6 +235,118 @@ export default function RightInspector({
                           ))}
                         </div>
                       </div>
+                      <label className="autofocus-toggle" style={{ fontSize: 10.5 }}>
+                        <input
+                          id="bed-loft-toggle"
+                          type="checkbox"
+                          checked={Boolean(cfg.loftStorage)}
+                          onChange={(e) => patchCfg({ loftStorage: e.target.checked })}
+                        />
+                        <span>Overhead Loft Cabinets</span>
+                      </label>
+                      <label className="autofocus-toggle" style={{ fontSize: 10.5 }}>
+                        <input
+                          id="bed-study-toggle"
+                          type="checkbox"
+                          checked={Boolean(cfg.studyDresser)}
+                          onChange={(e) => patchCfg({ studyDresser: e.target.checked })}
+                        />
+                        <span>Study / Dresser + Bed Back Panel</span>
+                      </label>
+                      <label className="autofocus-toggle" style={{ fontSize: 10.5 }}>
+                        <input
+                          id="bed-ac-toggle"
+                          type="checkbox"
+                          checked={Boolean(cfg.acPiping)}
+                          onChange={(e) => patchCfg({ acPiping: e.target.checked })}
+                        />
+                        <span>Concealed Split AC Copper &amp; Drain</span>
+                      </label>
+                    </div>
+                  )}
+
+                  {isLivingOnly && (
+                    <div className="room-quote-controls">
+                      <label className="autofocus-toggle" style={{ fontSize: 10.5 }}>
+                        <input
+                          id="living-foyer-toggle"
+                          type="checkbox"
+                          checked={Boolean(cfg.foyerUnit)}
+                          onChange={(e) => patchCfg({ foyerUnit: e.target.checked })}
+                        />
+                        <span>Foyer Shoe Rack &amp; Privacy Jaali</span>
+                      </label>
+                      <label className="autofocus-toggle" style={{ fontSize: 10.5 }}>
+                        <input
+                          id="living-tv-fluted"
+                          type="checkbox"
+                          checked={cfg.tvPanelling === 'fluted_stone'}
+                          onChange={(e) =>
+                            patchCfg({ tvPanelling: e.target.checked ? 'fluted_stone' : 'basic' })
+                          }
+                        />
+                        <span>Fluted Louver + Stone TV Wall</span>
+                      </label>
+                    </div>
+                  )}
+
+                  {isDiningOnly && (
+                    <div className="room-quote-controls">
+                      <label className="autofocus-toggle" style={{ fontSize: 10.5 }}>
+                        <input
+                          id="dining-crockery-toggle"
+                          type="checkbox"
+                          checked={Boolean(cfg.crockeryBar)}
+                          onChange={(e) => patchCfg({ crockeryBar: e.target.checked })}
+                        />
+                        <span>Full Crockery &amp; Wash Unit</span>
+                      </label>
+                    </div>
+                  )}
+
+                  {isBath && (
+                    <div className="room-quote-controls">
+                      <label className="autofocus-toggle" style={{ fontSize: 10.5 }}>
+                        <input
+                          id="bath-glass-toggle"
+                          type="checkbox"
+                          checked={Boolean(cfg.glassPartition)}
+                          onChange={(e) => patchCfg({ glassPartition: e.target.checked })}
+                        />
+                        <span>Glass Shower Partition (Dry/Wet)</span>
+                      </label>
+                      <label className="autofocus-toggle" style={{ fontSize: 10.5 }}>
+                        <input
+                          id="bath-vanity-toggle"
+                          type="checkbox"
+                          checked={Boolean(cfg.vanityUnit)}
+                          onChange={(e) => patchCfg({ vanityUnit: e.target.checked })}
+                        />
+                        <span>WPC Vanity + LED Mirror</span>
+                      </label>
+                      <label className="autofocus-toggle" style={{ fontSize: 10.5 }}>
+                        <input
+                          id="bath-geyser-toggle"
+                          type="checkbox"
+                          checked={Boolean(cfg.geyserExhaust)}
+                          onChange={(e) => patchCfg({ geyserExhaust: e.target.checked })}
+                        />
+                        <span>Geyser + Silent Exhaust Fan</span>
+                      </label>
+                    </div>
+                  )}
+
+                  {isPooja && (
+                    <div className="room-quote-controls">
+                      <label className="autofocus-toggle" style={{ fontSize: 10.5 }}>
+                        <input
+                          id="pooja-jaali-toggle"
+                          type="checkbox"
+                          checked={Boolean(cfg.backlitJaali)}
+                          onChange={(e) => patchCfg({ backlitJaali: e.target.checked })}
+                        />
+                        <span>Backlit Stone Jaali &amp; Brass Frame</span>
+                      </label>
                     </div>
                   )}
 
@@ -224,6 +359,59 @@ export default function RightInspector({
                       />
                       <span>Include Gypsum False Ceiling + Warm LEDs</span>
                     </label>
+                  )}
+
+                  {hasUniversal && (
+                    <div className="room-quote-controls room-quote-universal">
+                      <div className="quote-row">
+                        <span className="quote-lbl">Wall</span>
+                        <div className="quote-pills">
+                          {[
+                            { id: 'standard', label: 'Std' },
+                            { id: 'royale', label: 'Royale' },
+                            { id: 'texture_wallpaper', label: 'Texture' },
+                          ].map((o) => (
+                            <button
+                              key={o.id}
+                              id={`room-wall-${o.id}`}
+                              type="button"
+                              className={`q-pill ${(cfg.wallFinish || 'standard') === o.id ? 'active' : ''}`}
+                              onClick={() => patchCfg({ wallFinish: o.id })}
+                            >
+                              {o.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="quote-row">
+                        <span className="quote-lbl">Light</span>
+                        <div className="quote-pills">
+                          {[
+                            { id: 'basic', label: 'Basic' },
+                            { id: 'layered', label: 'Layered + BLDC' },
+                          ].map((o) => (
+                            <button
+                              key={o.id}
+                              id={`room-light-${o.id}`}
+                              type="button"
+                              className={`q-pill ${(cfg.lightingTier || 'basic') === o.id ? 'active' : ''}`}
+                              onClick={() => patchCfg({ lightingTier: o.id })}
+                            >
+                              {o.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <label className="autofocus-toggle" style={{ fontSize: 10.5 }}>
+                        <input
+                          id="room-curtains-toggle"
+                          type="checkbox"
+                          checked={Boolean(cfg.curtainsMesh)}
+                          onChange={(e) => patchCfg({ curtainsMesh: e.target.checked })}
+                        />
+                        <span>Curtains / Blinds &amp; Mosquito Mesh</span>
+                      </label>
+                    </div>
                   )}
 
                   <div className="room-quote-lines">

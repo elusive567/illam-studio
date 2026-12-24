@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
-import { Calculator, Building2, IndianRupee, Check, RotateCcw } from 'lucide-react';
+import { Calculator, Building2, IndianRupee, Check, RotateCcw, PaintRoller, ShieldCheck } from 'lucide-react';
 import {
   BRAND_MATRIX,
+  EXTERIOR_PAINT_OPTIONS,
   MASONRY_TYPES,
   STAGE_CASHFLOW,
+  TERRACE_COATING_OPTIONS,
+  calculateExteriorMaintenancePlan,
   calculateMaterialBoq,
 } from '../data/boq';
 import {
@@ -27,9 +30,15 @@ export default function BoqEstimator({
   const [downPct, setDownPct] = useState(20);
   const [interestPct, setInterestPct] = useState(8.75);
   const [tenureYrs, setTenureYrs] = useState(15);
+  const [horizonYears, setHorizonYears] = useState(5);
+  const [annualTouchUp, setAnnualTouchUp] = useState(true);
 
   const metrics = calculatePlanMetrics(plan, costTier);
   const boq = calculateMaterialBoq(plan, metrics, boqOverrides);
+  const maint = calculateExteriorMaintenancePlan(plan, metrics, {
+    horizonYears,
+    annualTouchUp,
+  });
 
   // Standard Indian home loan EMI calculation
   const principal = boq.grandTotal * (1 - downPct / 100);
@@ -47,11 +56,12 @@ export default function BoqEstimator({
       <div className="guide-hero">
         <div>
           <span className="pane-badge">Upgrades · Live BOQ &amp; Brand Specs</span>
-          <h1 className="guide-title">Material Quantities, City Rates &amp; Brands</h1>
+          <h1 className="guide-title">Material Quantities, Coatings &amp; Brands</h1>
           <p className="guide-subtitle">
             UltraTech-style itemized material quantities calculated directly from your 2D floor plan,
-            scaled to your <strong>Tamil Nadu city</strong> — paired with a 5-stage payment schedule,
-            Home Loan EMI calculator, and Brick&amp;Bolt-style brand specifications matrix.
+            scaled to your <strong>Tamil Nadu city</strong> — including outdoor paint, terrace
+            waterproofing &amp; cool-roof coatings, an annual finishing planner, 5-stage cashflow,
+            Home Loan EMI, and Brick&amp;Bolt-style brand specs.
           </p>
         </div>
         <div className="guide-progress-card">
@@ -63,9 +73,9 @@ export default function BoqEstimator({
         </div>
       </div>
 
-      {/* TN City, Masonry & Package Controls */}
+      {/* TN City, Masonry, Exterior Paint, Terrace Coating & Package Controls */}
       <div className="guide-section-card boq-controls-bar">
-        <div className="field" style={{ minWidth: 220 }}>
+        <div className="field" style={{ minWidth: 195 }}>
           <label htmlFor="boq-city-select">Tamil Nadu City / Region</label>
           <select
             id="boq-city-select"
@@ -82,7 +92,7 @@ export default function BoqEstimator({
           <span style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>{metrics.cityMeta.note}</span>
         </div>
 
-        <div className="field" style={{ minWidth: 200 }}>
+        <div className="field" style={{ minWidth: 180 }}>
           <label htmlFor="boq-masonry-select">Wall Masonry Type</label>
           <select
             id="boq-masonry-select"
@@ -101,7 +111,45 @@ export default function BoqEstimator({
           </span>
         </div>
 
-        <div className="field" style={{ minWidth: 220 }}>
+        <div className="field" style={{ minWidth: 215 }}>
+          <label htmlFor="boq-ext-paint-select">Outdoor Exterior Paint</label>
+          <select
+            id="boq-ext-paint-select"
+            className="select"
+            value={plan.plot.exteriorPaintType || 'weatherproof_elastomeric'}
+            onChange={(e) => onUpdatePlot({ exteriorPaintType: e.target.value })}
+          >
+            {EXTERIOR_PAINT_OPTIONS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+          <span style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
+            {boq.extPaintMeta.warranty} warranty · repaint ~{boq.extPaintMeta.repaintYears} yrs
+          </span>
+        </div>
+
+        <div className="field" style={{ minWidth: 215 }}>
+          <label htmlFor="boq-terrace-select">Terrace Waterproofing / Coating</label>
+          <select
+            id="boq-terrace-select"
+            className="select"
+            value={plan.plot.terraceCoatingType || 'heat_reflective'}
+            onChange={(e) => onUpdatePlot({ terraceCoatingType: e.target.value })}
+          >
+            {TERRACE_COATING_OPTIONS.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+          <span style={{ fontSize: 10.5, color: 'var(--ink-muted)' }}>
+            Temp drop {boq.terraceMeta.tempDrop} · recoat ~{boq.terraceMeta.recoatYears} yrs
+          </span>
+        </div>
+
+        <div className="field" style={{ minWidth: 210 }}>
           <label>Package Baseline</label>
           <div className="floor-pills">
             {Object.values(COST_TIERS).map((t) => (
@@ -124,7 +172,7 @@ export default function BoqEstimator({
       {metrics.totalBuiltUp <= 0 ? (
         <div className="guide-section-card hint-box" style={{ textAlign: 'center', padding: 28 }}>
           Add rooms in the <strong>2D / 3D Architecture Studio</strong> (or launch the <strong>Wizard</strong>)
-          to automatically calculate Cement, Steel, Bricks, M-Sand, Aggregate, Paint &amp; Labour quantities.
+          to automatically calculate Cement, Steel, Bricks, M-Sand, Aggregate, Exterior Paint, Terrace Coatings &amp; Labour quantities.
         </div>
       ) : (
         <>
@@ -201,6 +249,179 @@ export default function BoqEstimator({
                   </tr>
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          {/* Outdoor Paint, Terrace Coating & Annual Finishing Planner */}
+          <div className="guide-section-card" id="exterior-maintenance-card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
+              <div>
+                <h2 className="section-title" style={{ margin: 0 }}>
+                  <PaintRoller size={15} style={{ verticalAlign: -2, marginRight: 6 }} />
+                  Outdoor Paint, Terrace Coating &amp; Annual Finishing Planner
+                </h2>
+                <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--ink-secondary)' }}>
+                  Plan Day-1 facade &amp; roof protection alongside yearly pressure-wash, algae scrub,
+                  pre-monsoon crack sealing, and scheduled repaint/recoat cycles.
+                </p>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
+                <div className="floor-pills" role="group" aria-label="Maintenance planning horizon">
+                  {[1, 3, 5, 10].map((yr) => (
+                    <button
+                      key={yr}
+                      id={`maint-horizon-${yr}`}
+                      type="button"
+                      className={`pill-btn ${horizonYears === yr ? 'active' : ''}`}
+                      onClick={() => setHorizonYears(yr)}
+                    >
+                      {yr} {yr === 1 ? 'Yr' : 'Yrs'}
+                    </button>
+                  ))}
+                </div>
+                <label className="autofocus-toggle" style={{ fontSize: 11.5 }}>
+                  <input
+                    id="maint-annual-toggle"
+                    type="checkbox"
+                    checked={annualTouchUp}
+                    onChange={(e) => setAnnualTouchUp(e.target.checked)}
+                  />
+                  <span>Include annual pressure wash, algae scrub &amp; monsoon crack-seal every year</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="maint-kpi-grid">
+              <div className="maint-kpi-card">
+                <div className="metric-k">Exterior Wall &amp; Terrace Areas</div>
+                <div className="maint-kpi-val mono">
+                  {formatArea(boq.exteriorWallSqft, unitSystem)}
+                </div>
+                <div className="maint-kpi-sub">
+                  Terrace slab: <strong>{formatArea(boq.terraceSqft, unitSystem)}</strong>
+                </div>
+              </div>
+              <div className="maint-kpi-card">
+                <div className="metric-k">Day-1 Outdoor + Terrace Cost</div>
+                <div className="maint-kpi-val mono">
+                  {formatINR(maint.initialPaintCost + maint.initialTerraceCost)}
+                </div>
+                <div className="maint-kpi-sub">
+                  Paint {formatINR(maint.initialPaintCost)} · Terrace {formatINR(maint.initialTerraceCost)}
+                </div>
+              </div>
+              <div className="maint-kpi-card">
+                <div className="metric-k">Annual Finishing Reserve</div>
+                <div className="maint-kpi-val mono" style={{ color: 'var(--accent-palm)' }}>
+                  {formatINR(maint.avgAnnualReserve)}/yr
+                </div>
+                <div className="maint-kpi-sub mono">
+                  ~₹{Math.round(maint.avgAnnualReserve / 12).toLocaleString('en-IN')}/mo sinking fund
+                </div>
+              </div>
+              <div className="maint-kpi-card">
+                <div className="metric-k">{horizonYears}-Year Total Lifecycle</div>
+                <div className="maint-kpi-val mono" style={{ color: 'var(--accent-terracotta-dark)' }}>
+                  {formatINR(maint.totalLifecycleCost)}
+                </div>
+                <div className="maint-kpi-sub">
+                  Upkeep over {horizonYears} yrs: {formatINR(maint.totalUpkeepOverHorizon)}
+                </div>
+              </div>
+            </div>
+
+            <div className="anatomy-layout" style={{ marginTop: 14 }}>
+              <div>
+                <h3 className="section-title" style={{ fontSize: 13, marginBottom: 8 }}>
+                  Year-by-Year Exterior &amp; Terrace Finishing Schedule
+                </h3>
+                <div style={{ overflowX: 'auto' }}>
+                  <table className="brief-table">
+                    <thead>
+                      <tr>
+                        <th>Year</th>
+                        <th>Scheduled Work</th>
+                        <th style={{ textAlign: 'right' }}>Outdoor Paint</th>
+                        <th style={{ textAlign: 'right' }}>Terrace</th>
+                        <th style={{ textAlign: 'right' }}>Year Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {maint.yearlySchedule.map((row) => (
+                        <tr
+                          key={row.year}
+                          className={row.isPaintRecoat || row.isTerraceRecoat ? 'maint-year-recoat' : ''}
+                        >
+                          <td className="mono"><strong>Yr {row.year}</strong></td>
+                          <td style={{ fontSize: 11.5 }}>
+                            {row.actionLabel}
+                          </td>
+                          <td className="mono" style={{ textAlign: 'right' }}>
+                            {formatINR(row.paintCost)}
+                          </td>
+                          <td className="mono" style={{ textAlign: 'right' }}>
+                            {formatINR(row.terraceCost)}
+                          </td>
+                          <td className="mono" style={{ textAlign: 'right', fontWeight: 700 }}>
+                            {formatINR(row.total)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="section-title" style={{ fontSize: 13, marginBottom: 8 }}>
+                  <ShieldCheck size={14} style={{ verticalAlign: -2, marginRight: 5 }} />
+                  Outdoor Paint 10-Year Total Cost Comparison
+                </h3>
+                <div style={{ overflowX: 'auto' }}>
+                  <table className="brief-table">
+                    <thead>
+                      <tr>
+                        <th>Paint System</th>
+                        <th>Cycle</th>
+                        <th style={{ textAlign: 'right' }}>Day-1</th>
+                        <th style={{ textAlign: 'right' }}>10-Yr Total</th>
+                        <th style={{ textAlign: 'right' }}>Avg/Yr</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {maint.paintComparison10Yr.map((opt) => {
+                        const isActive = (plan.plot.exteriorPaintType || 'weatherproof_elastomeric') === opt.id;
+                        return (
+                          <tr key={opt.id} className={isActive ? 'maint-year-active' : ''}>
+                            <td>
+                              <strong>{opt.shortLabel}</strong>
+                              <div style={{ fontSize: 10, color: 'var(--ink-muted)' }}>
+                                {opt.warranty} · {opt.repaintCount} repaint{opt.repaintCount === 1 ? '' : 's'}
+                              </div>
+                            </td>
+                            <td className="mono">{opt.repaintYears} yrs</td>
+                            <td className="mono" style={{ textAlign: 'right' }}>{formatINR(opt.initialCost)}</td>
+                            <td className="mono" style={{ textAlign: 'right', fontWeight: 700 }}>{formatINR(opt.tenYearTotal)}</td>
+                            <td className="mono" style={{ textAlign: 'right' }}>{formatINR(opt.avgPerYear)}</td>
+                            <td style={{ textAlign: 'right' }}>
+                              <button
+                                id={`pick-ext-paint-${opt.id}`}
+                                type="button"
+                                className={`btn btn-sm ${isActive ? 'btn-palm' : ''}`}
+                                style={{ padding: '2px 8px', fontSize: 10 }}
+                                onClick={() => onUpdatePlot({ exteriorPaintType: opt.id })}
+                              >
+                                {isActive ? <><Check size={10} /> Active</> : 'Use'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
 

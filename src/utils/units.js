@@ -123,6 +123,12 @@ export function normalizePlan(rawPlan) {
     plot: {
       city: TN_CITIES[p.city] ? p.city : 'chennai',
       masonryType: ['aac', 'red_brick', 'concrete_block'].includes(p.masonryType) ? p.masonryType : 'aac',
+      exteriorPaintType: ['basic_exterior', 'weatherproof_elastomeric', 'silicone_coastal', 'textured_stone'].includes(p.exteriorPaintType)
+        ? p.exteriorPaintType
+        : 'weatherproof_elastomeric',
+      terraceCoatingType: ['cement_screed', 'heat_reflective', 'brickbat_coba', 'pu_membrane_cool_tiles'].includes(p.terraceCoatingType)
+        ? p.terraceCoatingType
+        : 'heat_reflective',
       width: Number(p.width) || 30,
       depth: Number(p.depth) || 40,
       roadFacing: ['N', 'E', 'S', 'W'].includes(p.roadFacing) ? p.roadFacing : 'E',

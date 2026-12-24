@@ -3,7 +3,12 @@ import { Printer, X, Download } from 'lucide-react';
 import { FloorPlanDrawing } from './FloorPlan2D';
 import { FLOOR_FINISH_MAP, WALL_FINISH_MAP, ROOF_STYLES } from '../data/catalog';
 import { INTERIOR_ITEM_MAP } from '../data/interiors';
-import { BRAND_MATRIX } from '../data/boq';
+import {
+  BRAND_MATRIX,
+  calculateExteriorMaintenancePlan,
+  calculateMaterialBoq,
+  calculateWholeHomeInteriors,
+} from '../data/boq';
 import {
   SOIL_TYPES,
   PLOT_SHAPES,
@@ -29,6 +34,12 @@ export default function ArchitectBriefModal({
   onExportJson,
 }) {
   const metrics = calculatePlanMetrics(plan, costTier);
+  const boq = calculateMaterialBoq(plan, metrics);
+  const maint = calculateExteriorMaintenancePlan(plan, metrics, {
+    horizonYears: 5,
+    annualTouchUp: true,
+  });
+  const homeInteriors = calculateWholeHomeInteriors(plan, metrics.cityMeta?.multiplier || 1);
   const checks = evaluateDesignChecks(plan);
   const { width, depth, roadFacing, setbacks, floors, ceilingHeightFt, outerWallIn } = plan.plot;
   const siteBrief = plan.plot.siteBrief || {};
@@ -298,6 +309,47 @@ export default function ArchitectBriefModal({
               </table>
             </div>
           )}
+
+          {/* Exterior Coatings, Annual Reserve & Interior Budget Summary */}
+          <div className="brief-section" id="brief-coatings-summary">
+            <h3>Exterior Coatings, Maintenance &amp; Interior Budget Summary</h3>
+            <table className="brief-table">
+              <tbody>
+                <tr>
+                  <th style={{ width: '24%' }}>Outdoor Exterior Paint</th>
+                  <td>
+                    {boq.extPaintMeta.label}{' '}
+                    <span className="mono" style={{ color: 'var(--ink-muted)' }}>
+                      ({formatArea(boq.exteriorWallSqft, unitSystem)} · {boq.extPaintMeta.warranty})
+                    </span>
+                  </td>
+                  <th style={{ width: '24%' }}>Terrace Waterproofing</th>
+                  <td>
+                    {boq.terraceMeta.label}{' '}
+                    <span className="mono" style={{ color: 'var(--ink-muted)' }}>
+                      ({formatArea(boq.terraceSqft, unitSystem)} · {boq.terraceMeta.tempDrop} cooler)
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <th>Annual Finishing Reserve</th>
+                  <td className="mono">
+                    <strong>{formatINR(maint.avgAnnualReserve)} / yr</strong>{' '}
+                    <span style={{ color: 'var(--ink-muted)' }}>
+                      (5-yr lifecycle incl. wash &amp; recoat: {formatINR(maint.totalLifecycleCost)})
+                    </span>
+                  </td>
+                  <th>Whole-Home Interior Est.</th>
+                  <td className="mono">
+                    <strong>{formatINR(homeInteriors.total)}</strong>{' '}
+                    <span style={{ color: 'var(--ink-muted)' }}>
+                      (across {homeInteriors.roomCount} rooms)
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
           {/* Approved Brand Specification Summary for Contractor */}
           <div className="brief-section">

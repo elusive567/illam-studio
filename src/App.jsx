@@ -512,7 +512,9 @@ export default function App() {
   const totalChecks =
     HOUSE_LAYERS.reduce((sum, l) => sum + l.checklist.length, 0) +
     FIVE_YEAR_ROADMAP.reduce((sum, y) => sum + y.milestones.length, 0);
-  const doneChecks = Object.values(checkedItems).filter(Boolean).length;
+  const doneChecks = Object.entries(checkedItems).filter(
+    ([k, v]) => Boolean(v) && !k.startsWith('int_')
+  ).length;
   const pinnedCount = (plan.specShortlist || []).length;
   const navMetrics = calculatePlanMetrics(plan, costTier);
 
@@ -678,6 +680,9 @@ export default function App() {
             specShortlist={plan.specShortlist || []}
             onToggleSpec={handleToggleSpec}
             onApplyFloorFinish={handleApplyFloorFinish}
+            checkedItems={checkedItems}
+            onToggleCheck={handleToggleChecklist}
+            costTier={costTier}
           />
         </main>
       )}

@@ -1,7 +1,8 @@
 /**
- * Phase 3: Indian Market Interiors & Material Selector.
+ * Phase 3: Indian Market Interiors, Paints, Terrace Coatings & Buyer Checklist.
  * Practical market products actually sold across Tamil Nadu with indicative
- * ₹ rates, coastal/inland humidity & termite ratings, and links to 3D finishes.
+ * ₹ rates, coastal/inland humidity & termite ratings, links to 3D finishes,
+ * and a complete 8-module / 40-point Home Buyer's Interior Checklist.
  */
 
 export const INTERIOR_CATEGORIES = [
@@ -11,6 +12,9 @@ export const INTERIOR_CATEGORIES = [
   { id: 'flooring', label: 'Flooring' },
   { id: 'kitchen_bath', label: 'Kitchen & Bath' },
   { id: 'ceiling_light', label: 'Ceilings & Lighting' },
+  { id: 'paints_coatings', label: 'Paints & Terrace' },
+  { id: 'doors_windows', label: 'Doors, Windows & Mesh' },
+  { id: 'smart_utility', label: 'Curtains, AC & Smart Home' },
 ];
 
 export const INTERIOR_ITEMS = [
@@ -236,6 +240,17 @@ export const INTERIOR_ITEMS = [
     bestFor: 'Dry/wet separated Indian bathrooms',
     tip: 'Use Geberit/Grohe/Jaquar/Kohler concealed bodies for easy spares 10 years later. Always pick R10/R11 anti-skid floor tiles.',
   },
+  {
+    id: 'kitchen_ergonomics_pack',
+    category: 'kitchen_bath',
+    name: 'Modular Kitchen Accessories & Tall Pantry',
+    priceRange: '₹28k–₹75k / kitchen',
+    swatch: '#9c7856',
+    humidity: 'Excellent (SS 304)',
+    termite: '100% Proof',
+    bestFor: 'Magic corners, bottle pull-outs, cutlery & tall pantry',
+    tip: 'Keep oil/masala pull-out right beside the hob, cutlery beside the prep zone, and heavy rice/atta drums on deep bottom tandems.',
+  },
 
   // Ceilings & Lighting
   {
@@ -260,6 +275,237 @@ export const INTERIOR_ITEMS = [
     bestFor: 'Warm cozy bedrooms (3000K) & crisp kitchens (4000K)',
     tip: 'BLDC fans use ~28W vs 75W (runs 2× longer on home inverter during power cuts!). Always leave fan hooks even under false ceilings.',
   },
+
+  // Paints & Terrace Coatings
+  {
+    id: 'ext_anti_algal',
+    category: 'paints_coatings',
+    name: 'Weatherproof Anti-Algal Exterior Paint (Apex Ultima)',
+    priceRange: '₹24–₹34 / sq.ft (incl. primer)',
+    swatch: '#e8dec8',
+    humidity: 'Excellent (6–7 yr)',
+    termite: 'N/A',
+    bestFor: 'All inland TN facades (Coimbatore, Madurai, Trichy)',
+    tip: 'Apply 1 coat exterior alkali-resistant primer + 2 coats topcoat before the Northeast monsoon; wash walls every 1–2 years.',
+  },
+  {
+    id: 'ext_coastal_silicone',
+    category: 'paints_coatings',
+    name: 'Coastal Elastomeric Silicone Paint (Ultima Protek)',
+    priceRange: '₹36–₹48 / sq.ft (incl. fibre)',
+    swatch: '#d6ddd7',
+    humidity: 'Superior (10–12 yr)',
+    termite: 'N/A',
+    bestFor: 'Chennai, ECR, OMR & coastal salt-mist plots',
+    tip: 'Fibre-reinforced film bridges hairline plaster cracks and resists salt blistering and monsoon seepage for up to 10 years.',
+  },
+  {
+    id: 'terrace_cool_coat',
+    category: 'paints_coatings',
+    name: 'Cool-Roof Elastomeric Terrace Coating (SmartCare / Fosroc)',
+    priceRange: '₹60–₹88 / sq.ft',
+    swatch: '#f7f7f4',
+    humidity: 'Waterproof (4–6°C cooler)',
+    termite: '100% Proof',
+    bestFor: 'Flat RCC roof slabs in hot TN summers',
+    tip: 'Carry the coating 12 inches up the parapet wall with a chamfered mortar cove (wattah) — corners leak first in heavy rain.',
+  },
+  {
+    id: 'terrace_brickbat_tiles',
+    category: 'paints_coatings',
+    name: 'Brickbat Coba + Pressed Weathering / Cool Tiles',
+    priceRange: '₹98–₹185 / sq.ft',
+    swatch: '#b56d4f',
+    humidity: 'Superior (10–15 yr)',
+    termite: '100% Proof',
+    bestFor: 'Long-term walkable terraces & top-floor bedrooms',
+    tip: 'Traditional TN surki/brickbat slope plus white high-SRI tiles drops ceiling temperature 6–8°C. Flood-test the slab for 48 hours first.',
+  },
+  {
+    id: 'int_royale_emulsion',
+    category: 'paints_coatings',
+    name: 'Interior Luxury Washable Emulsion (Royale) + Putty',
+    priceRange: '₹32–₹52 / sq.ft (2+2 coats)',
+    swatch: '#f1ece2',
+    humidity: 'Washable / Low-VOC',
+    termite: 'N/A',
+    bestFor: 'Living, dining & kids bedrooms',
+    tip: 'Check wall flatness with a bright torch before putty sanding. Low-VOC washable paints wipe turmeric/crayon marks easily.',
+  },
+
+  // Doors, Windows & Mesh
+  {
+    id: 'upvc_25_track',
+    category: 'doors_windows',
+    name: 'UPVC 2.5-Track Windows + Pleated Mosquito Mesh',
+    priceRange: '₹480–₹820 / sq.ft',
+    swatch: '#cfd4d6',
+    humidity: '100% Waterproof',
+    termite: '100% Proof',
+    bestFor: 'All bedrooms, living halls & kitchens',
+    tip: 'Specify GI reinforcement inside profiles, multi-point locks, and drainage slots facing outward for monsoon wind-driven rain.',
+  },
+  {
+    id: 'safety_grills_smartlock',
+    category: 'doors_windows',
+    name: 'MS / SS 304 Safety Grills & Digital Smart Lock',
+    priceRange: '₹18k–₹55k (entry + grills)',
+    swatch: '#4a504e',
+    humidity: 'SS 304 for coastal',
+    termite: '100% Proof',
+    bestFor: 'Main entrance door, ground-floor windows & balcony',
+    tip: 'Use zinc-chromate red-oxide primer on MS grills before enamel paint, or SS 304 in Chennai. Choose fingerprint + physical-key backup locks.',
+  },
+  {
+    id: 'door_types_compare',
+    category: 'doors_windows',
+    name: 'Burma/Ghana Teak vs. Flush vs. WPC Doors',
+    priceRange: '₹6k (WPC) – ₹65k (Teak)',
+    swatch: '#7d4d2c',
+    humidity: 'WPC = best in baths',
+    termite: 'Teak / WPC high',
+    bestFor: 'Main door (Teak), bedrooms (Flush+Laminate), baths (WPC)',
+    tip: 'Don’t put wood doors in wet bathrooms — WPC never swells or rots at the bottom edge.',
+  },
+
+  // Curtains, AC & Smart Home
+  {
+    id: 'curtains_blinds',
+    category: 'smart_utility',
+    name: 'Blackout + Sheer Curtains & Recessed Pelmets',
+    priceRange: '₹12k–₹28k / room',
+    swatch: '#c8bfb0',
+    humidity: 'Breathable fabric',
+    termite: 'N/A',
+    bestFor: 'East/West bedrooms & wide living windows',
+    tip: 'Leave a 6" recessed ceiling pelmet pocket during false-ceiling work so curtain tracks stay hidden and block morning glare.',
+  },
+  {
+    id: 'ac_copper_piping',
+    category: 'smart_utility',
+    name: 'Concealed Split AC Copper Piping & Drain Routing',
+    priceRange: '₹8k–₹16k / room (pre-plaster)',
+    swatch: '#b8764b',
+    humidity: 'Insulated NBR foam',
+    termite: 'N/A',
+    bestFor: 'Bedrooms & living hall before final plaster/paint',
+    tip: 'Pressure-test concealed copper pipes with nitrogen before plastering. Slope the condensate drain pipe gently to a bath trap or outdoor planter.',
+  },
+  {
+    id: 'inverter_ev_protection',
+    category: 'smart_utility',
+    name: '3-Phase DB, RCCB/SPD, Inverter & 32A EV Point',
+    priceRange: '₹28k–₹75k (upgrades)',
+    swatch: '#3e544b',
+    humidity: 'IP65 outdoor box',
+    termite: 'N/A',
+    bestFor: 'Main DB, utility, car porch & future solar/UPS',
+    tip: 'Install a Type-2 Surge Protection Device (SPD) and 30mA RCCB for monsoon lightning safety. Run separate conduits for inverter & Wi-Fi fiber.',
+  },
 ];
 
 export const INTERIOR_ITEM_MAP = Object.fromEntries(INTERIOR_ITEMS.map((i) => [i.id, i]));
+
+export const INTERIOR_BUYER_SECTIONS = [
+  {
+    id: 'space',
+    title: '1. Space Planning, Flow & Ergonomics',
+    desc: 'Lock movement clearances and daily workflow before ordering woodwork.',
+    items: [
+      { id: 'int_space_1', title: 'Minimum 3\'–3\'6" walkway clearance around beds & dining table', why: 'Prevents cramped corners once wardrobes open fully.' },
+      { id: 'int_space_2', title: 'Kitchen golden work triangle (fridge → sink → hob)', why: 'Cuts daily walking & keeps wet sink away from cooking flame.' },
+      { id: 'int_space_3', title: 'Kitchen counter height tailored to user (33"–34" Indian standard)', why: 'Lower counters feel better for heavy grinding/rolling than 36" Western heights.' },
+      { id: 'int_space_4', title: 'Check wardrobe swing vs sliding door clearance', why: 'Sliding doors save space in compact rooms; hinged doors allow full access & easy repairs.' },
+      { id: 'int_space_5', title: 'Dedicated foyer drop zone (keys, footwear, umbrella, parcels)', why: 'Keeps dust and wet monsoon shoes out of the main living hall.' },
+    ],
+  },
+  {
+    id: 'woodwork',
+    title: '2. Woodwork, Plywood & Hardware Quality',
+    desc: 'What separates a 15-year Indian modular interior from one that swells in 3 years.',
+    items: [
+      { id: 'int_wood_1', title: 'Verify IS:710 BWP Marine Ply in kitchen & wet base units', why: 'Stamped boiling-waterproof core handles sink leaks and TN humidity.' },
+      { id: 'int_wood_2', title: 'Use WPC board for sink carcass & bathroom vanity units', why: '100% waterproof and termite-proof even under chronic dampness.' },
+      { id: 'int_wood_3', title: 'Demand 2mm PVC edge-banding on all exposed laminate edges', why: 'Factory machine-banding stops moisture ingress and sharp peeling corners.' },
+      { id: 'int_wood_4', title: 'Insist on SS 304 baskets/channels & branded soft-close hinges', why: 'Coastal Chennai/TN air rusts SS 202 within 2 years.' },
+      { id: 'int_wood_5', title: 'Seal wall-back of wardrobes with anti-damp primer & termite coat', why: 'Hidden damp exterior walls silently ruin plywood backs.' },
+    ],
+  },
+  {
+    id: 'electrical',
+    title: '3. Electrical, Layered Lighting & Appliance Points',
+    desc: 'Plan every switch, socket, data port, and ceiling drop before plastering closes walls.',
+    items: [
+      { id: 'int_elec_1', title: 'Two-way switches at bedroom door & bed-side headboard', why: 'Turn off main lights & fan without getting out of bed.' },
+      { id: 'int_elec_2', title: '16A heavy-duty sockets for fridge, microwave, OTG, mixer, geyser & EV', why: 'Dedicated circuits stop tripping during peak morning cooking.' },
+      { id: 'int_elec_3', title: 'Layered warm 3000K (bed/living) vs neutral 4000K (kitchen/study) LEDs', why: 'Avoid harsh 6500K cool-white hospital glare across living spaces.' },
+      { id: 'int_elec_4', title: 'Ceiling fan hook left even under gypsum false ceiling + BLDC fans', why: 'Safety anchor plus 2× longer battery runtime during power cuts.' },
+      { id: 'int_elec_5', title: 'Separate conduits for Wi-Fi fiber, CCTV, inverter & solar readiness', why: 'Prevents messy exposed surface cables after handover.' },
+    ],
+  },
+  {
+    id: 'plumbing',
+    title: '4. Plumbing, Wet-Zone Waterproofing & Bath Fit-out',
+    desc: 'Leak prevention in bathrooms and utility areas saves lakhs in future tile breaking.',
+    items: [
+      { id: 'int_plumb_1', title: '48-hour ponding / flood test before laying bath & balcony tiles', why: 'Only reliable proof that waterproofing membrane holds water.' },
+      { id: 'int_plumb_2', title: 'Dry/wet zone separation with glass partition or 12mm floor drop', why: 'Keeps WC/vanity dry, clean & slip-free for elders.' },
+      { id: 'int_plumb_3', title: 'Proper floor slope (1:60) towards cockroach-trap drain', why: 'Prevents standing puddles and foul sewer odour.' },
+      { id: 'int_plumb_4', title: 'Pressure-test concealed CPVC pipes & keep valve access panel', why: 'Avoids hacking costly wall tiles for a pinhole leak.' },
+      { id: 'int_plumb_5', title: 'RO purifier drain, dishwasher & washing machine inlet/outlet traps', why: 'Ready plugs avoid clumsy extension hoses in kitchen/utility.' },
+    ],
+  },
+  {
+    id: 'paints',
+    title: '5. Interior Paints, Outdoor Paints & Terrace Coatings',
+    desc: 'Protect surfaces against South Indian UV heat, salt air, and Northeast monsoon rain.',
+    items: [
+      { id: 'int_paint_1', title: '2 coats acrylic putty + alkali primer + 2 coats low-VOC interior paint', why: 'Test smoothness with a raking torch before approving painter bill.' },
+      { id: 'int_paint_2', title: 'Choose anti-algal / elastomeric exterior paint matching city climate', why: 'Silicone elastomeric lasts 10+ yrs in coastal Chennai vs 3 yrs for basic.' },
+      { id: 'int_paint_3', title: 'Waterproof drip moulds (throatings) under chajjas & window sills', why: 'Stops dirty monsoon streak marks staining fresh exterior paint.' },
+      { id: 'int_paint_4', title: 'Cool-roof coating or brickbat coba with parapet cove (wattah)', why: 'Cuts top-floor bedroom heat by 4–8°C and prevents corner seepage.' },
+      { id: 'int_paint_5', title: 'Budget annual pressure-wash & pre-monsoon crack-seal reserve', why: 'Small yearly upkeep avoids expensive early full-house repaints.' },
+    ],
+  },
+  {
+    id: 'flooring',
+    title: '6. Flooring, Skirting, Grouting & Stone Care',
+    desc: 'Safety, cooling underfoot, and crisp joints define the tactile feel of the house.',
+    items: [
+      { id: 'int_floor_1', title: 'R10/R11 anti-skid tiles in baths, utility, sit-out & outdoor steps', why: 'Prevents dangerous slips for children and seniors during monsoons.' },
+      { id: 'int_floor_2', title: '2mm–3mm spacer joints filled with stain-proof epoxy grout', why: 'Regular white cement turns black and traps dirt within months.' },
+      { id: 'int_floor_3', title: 'Verify 5%–8% extra tile box stock kept from the same dye batch', why: 'Exact batch colors disappear in showrooms a year after completion.' },
+      { id: 'int_floor_4', title: 'Granite / natural stone bullnosing on stair treads + anti-slip strip', why: 'Softens sharp edges and improves foot grip on stairs.' },
+      { id: 'int_floor_5', title: 'Breathable sealer on Athangudi / terracotta / kota natural stones', why: 'Guards against turmeric, oil, and damp moss without glossy plastic look.' },
+    ],
+  },
+  {
+    id: 'doors',
+    title: '7. Doors, Windows, Mosquito Mesh & Security',
+    desc: 'Weather-tight envelopes keep dust, mosquitoes, traffic noise, and rainwater outside.',
+    items: [
+      { id: 'int_door_1', title: '2.5-track UPVC windows with pleated/sliding mosquito mesh', why: 'Essential for cross-ventilation evenings across Tamil Nadu.' },
+      { id: 'int_door_2', title: 'Outward rain drainage slots & neutral silicone perimeter sealant', why: 'Prevents horizontal monsoon rain from leaking under window frames.' },
+      { id: 'int_door_3', title: 'Check door bottom clearance (10–12mm) & acoustic rubber gaskets', why: 'Clears future floor rugs and damps street noise inside bedrooms.' },
+      { id: 'int_door_4', title: 'Safety grills primed with zinc-chromate or SS 304 on GF/balcony', why: 'Protects children while resisting rust in humid coastal areas.' },
+      { id: 'int_door_5', title: 'Digital smart lock with mechanical key backup + peephole/video bell', why: 'Convenient daily entry without risking dead-battery lockouts.' },
+    ],
+  },
+  {
+    id: 'handover',
+    title: '8. Soft Furnishings, Storage, Balcony & Handover Snags',
+    desc: 'Final buyer checks that turn a construction site into a move-in-ready home.',
+    items: [
+      { id: 'int_hand_1', title: '6" recessed curtain pelmet pockets + blackout lining in bedrooms', why: 'Blocks harsh 6 AM East sun & hides curtain rods cleanly.' },
+      { id: 'int_hand_2', title: 'Concealed AC copper piping nitrogen-tested before plastering', why: 'Zero unsightly trunking pipes snaking across painted bedroom walls.' },
+      { id: 'int_hand_3', title: 'Deep loft/linen storage, broom cupboard & luggage niche planned', why: 'Keeps suitcases, inverters & seasonal items off bedroom floors.' },
+      { id: 'int_hand_4', title: 'Balcony pigeon net hooks, clothes-drying pulley & planter drain', why: 'Practical daily details rarely shown in glossy interior renders.' },
+      { id: 'int_hand_5', title: 'Collect warranty cards, as-built plumbing/wiring photos & paint shade codes', why: 'Invaluable for touch-ups, repairs, and resale value years later.' },
+    ],
+  },
+];
+
+export const TOTAL_INTERIOR_BUYER_POINTS = INTERIOR_BUYER_SECTIONS.reduce(
+  (sum, s) => sum + s.items.length,
+  0
+);

@@ -2443,6 +2443,177 @@ button {
 }
 
 /* =========================================================
+   Exterior Finishing Planner, Expanded Quote & Buyer Checklist
+   ========================================================= */
+.maint-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.maint-kpi-card {
+  background: var(--bg-surface-warm);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+}
+
+.maint-kpi-val {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-top: 2px;
+}
+
+.maint-kpi-sub {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.maint-year-recoat {
+  background: var(--accent-brass-soft);
+}
+
+.maint-year-active {
+  background: var(--accent-palm-soft);
+}
+
+.room-quote-universal {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-hairline);
+}
+
+.whole-home-interior-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.whole-home-total {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent-terracotta-dark);
+}
+
+.whole-home-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.whole-home-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface-warm);
+  font-size: 11px;
+}
+
+.buyer-checklist-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.buyer-module-card {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-warm);
+  padding: 12px;
+}
+
+.buyer-module-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.buyer-module-head h3 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-primary);
+}
+
+.buyer-module-head p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.buyer-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.buyer-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.buyer-check-row:hover {
+  border-color: var(--border-strong);
+}
+
+.buyer-check-row.done {
+  background: var(--status-ok-bg);
+  border-color: rgba(47, 102, 79, 0.3);
+}
+
+.buyer-check-row input[type='checkbox'] {
+  margin-top: 2px;
+  accent-color: var(--accent-palm);
+  flex-shrink: 0;
+}
+
+.buyer-check-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.buyer-check-row.done .buyer-check-title {
+  text-decoration: line-through;
+  color: var(--ink-secondary);
+}
+
+.buyer-check-why {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  margin-top: 1px;
+}
+
+@media (max-width: 980px) {
+  .maint-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .buyer-checklist-grid {
+    grid-template-columns: 1fr;
+  }
+  .whole-home-chips {
+    justify-content: flex-start;
+  }
+}
+
+/* =========================================================
    Print Styles — Architect Vision Brief
    ========================================================= */
 @media print {

@@ -1,7 +1,24 @@
 import React, { useState } from 'react';
-import { Pin, Check, Sparkles, Droplets, Bug, ArrowRight, Search } from 'lucide-react';
-import { INTERIOR_CATEGORIES, INTERIOR_ITEMS } from '../data/interiors';
-import { getFloorShortLabel } from '../utils/units';
+import {
+  Pin,
+  Check,
+  Sparkles,
+  Droplets,
+  Bug,
+  ArrowRight,
+  Search,
+  CheckSquare,
+  IndianRupee,
+  ArrowDown,
+} from 'lucide-react';
+import {
+  INTERIOR_CATEGORIES,
+  INTERIOR_ITEMS,
+  INTERIOR_BUYER_SECTIONS,
+  TOTAL_INTERIOR_BUYER_POINTS,
+} from '../data/interiors';
+import { calculateWholeHomeInteriors } from '../data/boq';
+import { calculatePlanMetrics, formatINR, getFloorShortLabel } from '../utils/units';
 
 function getSwatchStyle(item) {
   if (item.floorFinishId === 'athangudi') {
@@ -37,10 +54,21 @@ export default function InteriorsCatalog({
   specShortlist,
   onToggleSpec,
   onApplyFloorFinish,
+  checkedItems = {},
+  onToggleCheck,
+  costTier = 'standard',
 }) {
   const [category, setCategory] = useState('all');
   const [query, setQuery] = useState('');
   const [selectedRoomByCard, setSelectedRoomByCard] = useState({});
+
+  const metrics = calculatePlanMetrics(plan, costTier);
+  const wholeHome = calculateWholeHomeInteriors(plan, metrics.cityMeta?.multiplier || 1);
+
+  const buyerDoneCount = INTERIOR_BUYER_SECTIONS.reduce(
+    (sum, s) => sum + s.items.filter((it) => Boolean(checkedItems[it.id])).length,
+    0
+  );
 
   const q = query.trim().toLowerCase();
   const filtered = INTERIOR_ITEMS.filter((it) => {
@@ -56,25 +84,59 @@ export default function InteriorsCatalog({
 
   const activeRooms = plan.rooms.filter((r) => r.floor < plan.plot.floors && r.type !== 'sump_rwh');
 
+  const scrollToChecklist = () => {
+    const el = document.getElementById('buyer-interior-checklist');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <div className="guide-page">
       <div className="guide-hero">
         <div>
-          <span className="pane-badge">Phase 3 · Indian Market</span>
-          <h1 className="guide-title">Interiors &amp; Material Selector</h1>
+          <span className="pane-badge">Phase 3 · Indian Market &amp; Buyer Guide</span>
+          <h1 className="guide-title">Interiors, Coatings &amp; Buyer Checklist</h1>
           <p className="guide-subtitle">
-            Real products sold in Tamil Nadu showrooms — rated for South Indian heat, monsoon
-            humidity, termites, and indicative ₹ rates. Pin your favorites straight into the{' '}
-            <strong>Architect Vision Brief</strong>, or apply flooring directly to rooms in your
-            2D/3D home plan.
+            Real products sold in Tamil Nadu showrooms — woodwork, flooring, interior &amp; outdoor
+            paints, terrace waterproofing, UPVC mesh, AC piping, and lighting — paired with a
+            complete <strong>40-point Home Buyer&apos;s Interior Checklist</strong>.
           </p>
+          <button
+            id="jump-buyer-checklist-btn"
+            type="button"
+            className="btn btn-sm"
+            style={{ marginTop: 10 }}
+            onClick={scrollToChecklist}
+          >
+            <ArrowDown size={12} /> Jump to 40-Point Buyer Checklist ({buyerDoneCount}/{TOTAL_INTERIOR_BUYER_POINTS})
+          </button>
         </div>
         <div className="guide-progress-card">
           <div className="metric-k">Pinned for Architect Brief</div>
           <div className="metric-hero-val">{specShortlist.length} items</div>
           <div style={{ fontSize: 10.5, color: 'var(--ink-muted)', marginTop: 4 }}>
-            Automatically printed in your PDF dossier
+            Checklist reviewed: <strong>{buyerDoneCount}/{TOTAL_INTERIOR_BUYER_POINTS}</strong>
           </div>
+        </div>
+      </div>
+
+      {/* Whole-Home Interior Budget Strip */}
+      <div className="guide-section-card whole-home-interior-bar" id="whole-home-interior-summary">
+        <div className="whole-home-left">
+          <div className="metric-k">
+            <IndianRupee size={11} style={{ verticalAlign: -1 }} /> Whole-Home Interior Estimate ({metrics.cityMeta.shortLabel})
+          </div>
+          <div className="whole-home-total mono">{formatINR(wholeHome.total)}</div>
+          <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+            Summed across {wholeHome.roomCount} interior rooms based on your live Studio selections
+          </div>
+        </div>
+        <div className="whole-home-chips">
+          {wholeHome.byRoom.slice(0, 5).map((r) => (
+            <div className="whole-home-chip" key={r.id}>
+              <span>{getFloorShortLabel(r.floor)} · {r.label}</span>
+              <strong className="mono">{formatINR(r.total)}</strong>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -100,7 +162,7 @@ export default function InteriorsCatalog({
           <input
             id="interiors-search-input"
             type="text"
-            placeholder="Search plywood, Athangudi, granite..."
+            placeholder="Search plywood, paint, UPVC, AC..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Search materials"
@@ -184,9 +246,72 @@ export default function InteriorsCatalog({
       {filtered.length === 0 && (
         <div className="hint-box" style={{ textAlign: 'center' }}>
           No materials matched &quot;{query}&quot;. Try searching for <strong>plywood</strong>,{' '}
-          <strong>granite</strong>, or <strong>Athangudi</strong>.
+          <strong>paint</strong>, <strong>UPVC</strong>, or <strong>Athangudi</strong>.
         </div>
       )}
+
+      {/* 8-Module / 40-Point Home Buyer's Interior Checklist */}
+      <section className="guide-section-card" id="buyer-interior-checklist" style={{ marginTop: 18 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+          <div>
+            <h2 className="section-title" style={{ margin: 0 }}>
+              <CheckSquare size={16} style={{ verticalAlign: -2, marginRight: 6 }} />
+              Complete Home Buyer&apos;s Interior Checklist ({buyerDoneCount} / {TOTAL_INTERIOR_BUYER_POINTS} reviewed)
+            </h2>
+            <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--ink-secondary)' }}>
+              Everything a homeowner should verify across woodwork, electrical, plumbing, paints,
+              terrace coatings, flooring, doors/mesh, and handover snags. Progress saves automatically.
+            </p>
+          </div>
+          <div className="cost-bar" style={{ width: 180, height: 8 }}>
+            <div
+              className="cost-bar-civil"
+              style={{ width: `${(buyerDoneCount / TOTAL_INTERIOR_BUYER_POINTS) * 100}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="buyer-checklist-grid">
+          {INTERIOR_BUYER_SECTIONS.map((mod) => {
+            const modDone = mod.items.filter((it) => Boolean(checkedItems[it.id])).length;
+            return (
+              <div className="buyer-module-card" key={mod.id}>
+                <div className="buyer-module-head">
+                  <div>
+                    <h3>{mod.title}</h3>
+                    <p>{mod.desc}</p>
+                  </div>
+                  <span className="subnav-badge mono">
+                    {modDone}/{mod.items.length}
+                  </span>
+                </div>
+                <div className="buyer-check-list">
+                  {mod.items.map((it) => {
+                    const checked = Boolean(checkedItems[it.id]);
+                    return (
+                      <label
+                        key={it.id}
+                        className={`buyer-check-row ${checked ? 'done' : ''}`}
+                      >
+                        <input
+                          id={`buyer-chk-${it.id}`}
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => onToggleCheck?.(it.id)}
+                        />
+                        <div>
+                          <div className="buyer-check-title">{it.title}</div>
+                          <div className="buyer-check-why">{it.why}</div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
