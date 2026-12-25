@@ -577,7 +577,7 @@ export function evaluateDesignChecks(plan) {
     }
   }
 
-  const mutram = activeRooms.find((r) => r.type === 'mutram' || r.openToSky);
+  const mutram = activeRooms.find((r) => r.type === 'mutram' || (r.openToSky && r.type !== 'sump_rwh'));
   if (mutram) {
     checks.push({
       status: 'pass',

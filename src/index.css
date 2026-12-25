@@ -23,9 +23,12 @@
   --accent-brass: #b88635;
   --accent-brass-soft: #f5eddb;
 
-  --border-hairline: #dde3ea;
+  --border-hairline: #d7e0ea;
   --border-strong: #c4cdd7;
   --border-focus: #b85032;
+
+  /* Tamil Nadu Karaikudi Athangudi / Kolam Geometric Tile Motif (cool slate-porcelain) */
+  --tn-tile-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cpath d='M72 0H0V72' fill='none' stroke='%23536878' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Cpath d='M10 4H62L68 10V62L62 68H10L4 62V10Z' fill='none' stroke='%23536878' stroke-opacity='0.08' stroke-width='0.7'/%3E%3Cpath d='M36 8L64 36L36 64L8 36Z' fill='%234e6a78' fill-opacity='0.032' stroke='%23475f70' stroke-opacity='0.11' stroke-width='0.8'/%3E%3Cpath d='M36 36C31 28 31 18 36 12C41 18 41 28 36 36ZM36 36C44 31 54 31 60 36C54 41 44 41 36 36ZM36 36C41 44 41 54 36 60C31 54 31 44 36 36ZM36 36C28 41 18 41 12 36C18 31 28 31 36 36Z' fill='%232f664f' fill-opacity='0.045' stroke='%232f664f' stroke-opacity='0.11' stroke-width='0.75'/%3E%3Cpath d='M36 30L42 36L36 42L30 36Z' fill='%23b85032' fill-opacity='0.1' stroke='%23963f25' stroke-opacity='0.16' stroke-width='0.7'/%3E%3Ccircle cx='36' cy='36' r='1.6' fill='%23b88635' fill-opacity='0.22'/%3E%3Cpath d='M0 10A10 10 0 0 0 10 0H0ZM62 0A10 10 0 0 0 72 10V0ZM72 62A10 10 0 0 0 62 72H72ZM10 72A10 10 0 0 0 0 62V72Z' fill='%234e6a78' fill-opacity='0.04' stroke='%23475f70' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='12' cy='12' r='1.35' fill='%23475f70' fill-opacity='0.15'/%3E%3Ccircle cx='60' cy='12' r='1.35' fill='%23475f70' fill-opacity='0.15'/%3E%3Ccircle cx='12' cy='60' r='1.35' fill='%23475f70' fill-opacity='0.15'/%3E%3Ccircle cx='60' cy='60' r='1.35' fill='%23475f70' fill-opacity='0.15'/%3E%3C/svg%3E");
 
   /* Status */
   --status-ok: #2f664f;
@@ -116,7 +119,9 @@ button {
   flex-direction: column;
   width: 100%;
   height: 100vh;
-  background: linear-gradient(180deg, #f6f8fa 0%, #edf1f6 100%);
+  background-color: #ecf0f5;
+  background-image: var(--tn-tile-pattern), linear-gradient(180deg, rgba(246, 248, 250, 0.72) 0%, rgba(232, 238, 245, 0.72) 100%);
+  background-size: 72px 72px, 100% 100%;
 }
 
 /* Top Bar */
@@ -2163,7 +2168,9 @@ button {
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-pill);
-  min-width: 230px;
+  min-width: 280px;
+  flex: 1 1 280px;
+  max-width: 380px;
 }
 
 .search-box input {
@@ -2217,7 +2224,7 @@ button {
 
 .subnav-tab:hover {
   color: var(--ink-primary);
-  background: rgba(237, 231, 218, 0.55);
+  background: rgba(226, 234, 242, 0.7);
 }
 
 .subnav-tab.active {
@@ -2247,7 +2254,10 @@ button {
 .page-scroll {
   flex: 1;
   overflow-y: auto;
-  background: linear-gradient(180deg, #f6f8fa 0%, #edf1f6 100%);
+  overflow-x: hidden;
+  background-color: #ecf0f5;
+  background-image: var(--tn-tile-pattern), linear-gradient(180deg, rgba(246, 248, 250, 0.72) 0%, rgba(232, 238, 245, 0.72) 100%);
+  background-size: 72px 72px, 100% 100%;
 }
 
 .guide-page {
@@ -2304,6 +2314,10 @@ button {
   align-items: start;
 }
 
+.anatomy-layout > * {
+  min-width: 0;
+}
+
 .anatomy-diagram-card,
 .anatomy-detail-card,
 .guide-section-card {
@@ -2312,6 +2326,7 @@ button {
   border-radius: var(--radius-lg);
   padding: 18px;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
 }
 
 .anatomy-svg {
@@ -2612,7 +2627,11 @@ button {
     align-items: stretch;
   }
   .anatomy-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .maint-controls-col {
+    align-items: flex-start !important;
+    width: 100%;
   }
 }
 
@@ -3571,7 +3590,8 @@ button {
 @media print {
   body,
   html,
-  #root {
+  #root,
+  .page-scroll {
     height: auto !important;
     overflow: visible !important;
     background: #fff !important;

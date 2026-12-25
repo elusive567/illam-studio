@@ -145,7 +145,7 @@ export default function InteriorsCatalog({
         </div>
         <div className="guide-progress-card">
           <div className="metric-k">Pinned for Architect Brief</div>
-          <div className="metric-hero-val">{specShortlist.length} items</div>
+          <div className="metric-hero-val">{specShortlist.length} {specShortlist.length === 1 ? 'item' : 'items'}</div>
           <div style={{ fontSize: 10.5, color: 'var(--ink-muted)', marginTop: 4 }}>
             Checklist reviewed: <strong>{buyerDoneCount}/{TOTAL_INTERIOR_BUYER_POINTS}</strong>
           </div>
@@ -160,7 +160,7 @@ export default function InteriorsCatalog({
           </div>
           <div className="whole-home-total mono">{formatINR(wholeHome.total)}</div>
           <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-            Summed across {wholeHome.roomCount} interior rooms based on your live Studio selections
+            Summed across {wholeHome.roomCount} interior rooms based on your live Studio selections (incl. room flooring; Civil BOQ deduplicates flooring)
           </div>
         </div>
         <div className="whole-home-chips">

@@ -346,8 +346,16 @@ export default function BoqEstimator({
                   pre-monsoon crack sealing, and scheduled repaint/recoat cycles.
                 </p>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
-                <div className="floor-pills" role="group" aria-label="Maintenance planning horizon">
+              <div
+                className="maint-controls-col"
+                style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end', maxWidth: '100%', minWidth: 0 }}
+              >
+                <div
+                  className="floor-pills"
+                  role="group"
+                  aria-label="Maintenance planning horizon"
+                  style={{ flexWrap: 'wrap', maxWidth: '100%' }}
+                >
                   {[1, 3, 5, 10].map((yr) => (
                     <button
                       key={yr}
@@ -360,12 +368,16 @@ export default function BoqEstimator({
                     </button>
                   ))}
                 </div>
-                <label className="autofocus-toggle" style={{ fontSize: 11.5 }}>
+                <label
+                  className="autofocus-toggle"
+                  style={{ fontSize: 11.5, whiteSpace: 'normal', alignItems: 'flex-start', lineHeight: 1.35, maxWidth: '100%' }}
+                >
                   <input
                     id="maint-annual-toggle"
                     type="checkbox"
                     checked={annualTouchUp}
                     onChange={(e) => setAnnualTouchUp(e.target.checked)}
+                    style={{ marginTop: 2, flexShrink: 0 }}
                   />
                   <span>Include annual pressure wash, algae scrub &amp; monsoon crack-seal every year</span>
                 </label>
@@ -543,6 +555,9 @@ export default function BoqEstimator({
                 </div>
                 <div className="mono" style={{ fontSize: 11, color: 'var(--ink-secondary)' }}>
                   Down Payment: {formatINR(boq.grandTotal - principal)} · Loan: {formatINR(principal)} · Interest: {formatINR(totalInterest)}
+                </div>
+                <div style={{ fontSize: 10.5, color: 'var(--ink-muted)', marginTop: 4 }}>
+                  Loan base: Civil BOQ ({formatINR(boq.grandTotal)}) — Indian bank construction loans fund civil structure &amp; site works; interiors are typically self-funded or top-up.
                 </div>
               </div>
 

@@ -816,7 +816,7 @@ export default function RightInspector({
               <span style={{ color: '#875f1a' }}>Site/Fees: {formatINR(metrics.siteAndApprovalsCost)}</span>
             </div>
             <div style={{ fontSize: 10, color: 'var(--ink-muted)' }}>
-              Site/Fees covers compound wall, sump, septic/STP, borewell, TANGEDCO EB, DTCP/CMDA &amp; architect fees.
+              Site/Fees covers compound wall, sump, septic/STP, borewell, TNPDCL (TANGEDCO) EB, DTCP/CMDA &amp; architect fees.
             </div>
           </div>
         </div>

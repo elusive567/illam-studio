@@ -117,7 +117,7 @@ export default function BuildGuide({ checkedItems, onToggleCheck, plan, costTier
 
             {/* Ground Line */}
             <line x1="0" y1="218" x2="360" y2="218" stroke="#2f664f" strokeWidth="3" />
-            <text x="8" y="213" fontSize="7" fontWeight="700" fill="#2f664f" fontFamily="JetBrains Mono, monospace">
+            <text x="352" y="213" textAnchor="end" fontSize="7" fontWeight="700" fill="#2f664f" fontFamily="JetBrains Mono, monospace">
               ROAD LEVEL
             </text>
 

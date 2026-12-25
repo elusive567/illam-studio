@@ -194,9 +194,21 @@ export default function ArchitectBriefModal({
                 <tr>
                   <th>Key Priorities</th>
                   <td colSpan={3}>
-                    {siteBrief.elderFriendlyGF ? '✓ Elder-friendly GF bedroom & bath · ' : ''}
-                    {siteBrief.solarReady ? '✓ Solar-ready roof conduits · ' : ''}
-                    {siteBrief.evCharger ? '✓ 32A EV charger point in porch' : 'Standard electrical'}
+                    {[
+                      siteBrief.approvalBody === 'cmda'
+                        ? 'CMDA'
+                        : siteBrief.approvalBody === 'panchayat'
+                        ? 'Panchayat'
+                        : siteBrief.approvalBody === 'dtcp'
+                        ? 'DTCP'
+                        : null,
+                      `${siteBrief.cars ?? 1} car${(siteBrief.cars ?? 1) === 1 ? '' : 's'} parking`,
+                      siteBrief.elderFriendlyGF ? '✓ Elder-friendly GF bedroom & bath' : null,
+                      siteBrief.solarReady ? '✓ Solar-ready roof conduits' : null,
+                      siteBrief.evCharger ? '✓ 32A EV charger point in porch' : 'Standard electrical',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </td>
                 </tr>
               </tbody>
@@ -238,7 +250,7 @@ export default function ArchitectBriefModal({
                   </h4>
                   <svg
                     viewBox={`${-PAD} ${-PAD} ${vbW} ${vbH}`}
-                    style={{ width: '100%', height: 'auto', display: 'block', background: '#f5f1e8', borderRadius: 4 }}
+                    style={{ width: '100%', height: 'auto', display: 'block', background: '#f8fafc', borderRadius: 4 }}
                   >
                     <FloorPlanDrawing
                       plan={plan}
@@ -301,7 +313,7 @@ export default function ArchitectBriefModal({
           {/* Pinned Indian Interior Specifications */}
           {pinnedSpecs.length > 0 && (
             <div className="brief-section">
-              <h3>Shortlisted Indian Market Interior Specifications ({pinnedSpecs.length})</h3>
+              <h3>Shortlisted Building &amp; Interior Specifications ({pinnedSpecs.length})</h3>
               <table className="brief-table">
                 <thead>
                   <tr>
@@ -358,7 +370,7 @@ export default function ArchitectBriefModal({
                   <td className="mono">
                     <strong>{formatINR(homeInteriors.total)}</strong>{' '}
                     <span style={{ color: 'var(--ink-muted)' }}>
-                      (across {homeInteriors.roomCount} rooms)
+                      (across {homeInteriors.roomCount} rooms; incl. room flooring, deduplicated in Civil BOQ)
                     </span>
                   </td>
                 </tr>

@@ -392,8 +392,8 @@ export function calculateExteriorMaintenancePlan(
     TERRACE_COATING_OPTIONS.find((t) => t.id === plan.plot.terraceCoatingType) ||
     TERRACE_COATING_OPTIONS[1];
 
-  const initialPaintCost = Math.round(exteriorWallSqft * extPaintMeta.initialRate * mult);
-  const initialTerraceCost = Math.round(terraceSqft * terraceMeta.initialRate * mult);
+  const initialPaintCost = Math.round(extPaintMeta.initialRate * mult) * exteriorWallSqft;
+  const initialTerraceCost = Math.round(terraceMeta.initialRate * mult) * terraceSqft;
   const annualPaintUpkeep = annualTouchUp
     ? Math.round(exteriorWallSqft * extPaintMeta.annualWashRate * mult)
     : 0;
@@ -439,7 +439,7 @@ export function calculateExteriorMaintenancePlan(
   const avgAnnualReserve = Math.round(totalUpkeepOverHorizon / safeHorizon);
 
   const paintComparison10Yr = EXTERIOR_PAINT_OPTIONS.map((opt) => {
-    const initCost = Math.round(exteriorWallSqft * opt.initialRate * mult);
+    const initCost = Math.round(opt.initialRate * mult) * exteriorWallSqft;
     const optRepaintCost = Math.round(initCost * 0.82);
     const optAnnualWash = annualTouchUp
       ? Math.round(exteriorWallSqft * opt.annualWashRate * mult)

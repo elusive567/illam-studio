@@ -6,6 +6,7 @@ import {
   formatArea,
   formatINR,
 } from '../utils/units';
+import { ROOF_STYLES } from '../data/catalog';
 
 export default function SavedPlansModal({
   currentPlan,
@@ -153,7 +154,7 @@ export default function SavedPlansModal({
                     <td><strong>Floors &amp; Style</strong></td>
                     {compareEntries.map((e) => (
                       <td key={e.id}>
-                        {e.plan.plot.floors === 1 ? 'G' : `G+${e.plan.plot.floors - 1}`} · {e.plan.plot.roofStyle}
+                        {e.plan.plot.floors === 1 ? 'G' : `G+${e.plan.plot.floors - 1}`} · {(ROOF_STYLES.find((r) => r.id === e.plan.plot.roofStyle)?.label || e.plan.plot.roofStyle)}
                       </td>
                     ))}
                   </tr>

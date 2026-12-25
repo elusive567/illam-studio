@@ -341,7 +341,7 @@ export function FloorPlanDrawing({
         <line x1={0} y1={-16} x2={plotW} y2={-16} stroke="#8b8375" strokeWidth={1} />
         <line x1={0} y1={-22} x2={0} y2={-10} stroke="#8b8375" strokeWidth={1} />
         <line x1={plotW} y1={-22} x2={plotW} y2={-10} stroke="#8b8375" strokeWidth={1} />
-        <rect x={plotW / 2 - 34} y={-25} width={68} height={16} fill="#f5f1e8" rx={3} />
+        <rect x={plotW / 2 - 34} y={-25} width={68} height={16} fill="#f8fafc" rx={3} />
         <text x={plotW / 2} y={-13} textAnchor="middle" fontWeight="600" fill="#1e2420">
           {formatLength(width, unitSystem)}
         </text>
@@ -351,7 +351,7 @@ export function FloorPlanDrawing({
         <line x1={-26} y1={0} x2={-14} y2={0} stroke="#8b8375" strokeWidth={1} />
         <line x1={-26} y1={plotD} x2={-14} y2={plotD} stroke="#8b8375" strokeWidth={1} />
         <g transform={`translate(${-24}, ${plotD / 2}) rotate(-90)`}>
-          <rect x={-34} y={-10} width={68} height={16} fill="#f5f1e8" rx={3} />
+          <rect x={-34} y={-10} width={68} height={16} fill="#f8fafc" rx={3} />
           <text x={0} y={2} textAnchor="middle" fontWeight="600" fill="#1e2420">
             {formatLength(depth, unitSystem)}
           </text>
